@@ -53,23 +53,53 @@ emitido antes da mudança e só depois o mais recente.
 
 ## Instalação
 
-O instalador não exige administrador nem .NET instalado (é self-contained):
+Baixe o `ContaPonto.App-win-Setup.exe` da [última release](../../releases/latest) e
+execute. Não precisa de administrador nem de .NET instalado. O instalador:
+
+- instala o app em `%LOCALAPPDATA%\ContaPonto.App`;
+- cria atalhos no Menu Iniciar e na Área de Trabalho;
+- registra o app em *Aplicativos instalados*, de onde dá para desinstalar.
+
+Na primeira execução, abra **Configurações** e informe o endereço do portal NatCorp, o
+código da empresa, a matrícula e a senha. Nenhum desses dados fica no código ou no
+repositório.
+
+> **Quem usava o instalador antigo** (pasta `%LOCALAPPDATA%\Programs\ContaPonto`): basta
+> rodar o Setup novo uma vez. Ele remove a instalação antiga e mantém banco e
+> configurações. Daí em diante as atualizações são automáticas.
+
+### Atualizações
+
+Ao abrir, o app procura uma versão nova nas releases do GitHub. Se houver, mostra uma
+mensagem com as novidades e pergunta se quer atualizar. Ao aceitar, ele baixa a
+atualização, fecha e abre de novo já na versão nova.
+
+A atualização troca só os arquivos do programa. Banco, `appsettings.json` e sessão ficam
+em `%LOCALAPPDATA%\ContaPonto`, fora da pasta do app, e não são tocados (nem ao
+desinstalar).
+
+### Publicar uma versão nova
+
+1. Aumente a `<Version>` em `ContaPonto/ContaPonto.csproj` (ex.: `1.1.0` → `1.2.0`).
+2. Faça o commit e o push para o `main`. A mensagem do commit vira o texto de novidades
+   que aparece para os usuários.
+
+O workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compila,
+empacota com o [Velopack](https://velopack.io) e publica a release `v<versão>`. Push sem
+mudança de versão não gera release.
+
+Para gerar o pacote localmente (para testar), com o `vpk` na mesma versão do pacote
+Velopack do projeto:
+
+```powershell
+dotnet tool install -g vpk --version 1.2.161
+```
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File ContaPonto\Instalador\gerar-instalador.ps1
 ```
 
-Isso gera `ContaPonto\Instalador\saida\ContaPonto-Setup.exe`. Ao rodar o instalador, ele:
-
-- instala o app em `%LOCALAPPDATA%\Programs\ContaPonto`;
-- cria atalhos no Menu Iniciar e na Área de Trabalho;
-- registra o app em *Aplicativos instalados*, de onde dá para desinstalar.
-
-Rodar de novo atualiza a instalação. O pacote é gerado com matrícula e senha em branco.
-
-Na primeira execução, abra **Configurações** e informe o endereço do portal NatCorp, o
-código da empresa, a matrícula e a senha. Nenhum desses dados fica no código ou no
-repositório.
+O resultado fica em `ContaPonto\Instalador\saida\`.
 
 ## Desenvolvimento
 
@@ -84,8 +114,9 @@ dotnet run --project ContaPonto
 ```
 
 Dependências: [PdfPig](https://github.com/UglyToad/PdfPig) (leitura do PDF),
-[Microsoft.Playwright](https://playwright.dev/dotnet/) (automação do portal) e
-Microsoft.Data.Sqlite (banco local).
+[Microsoft.Playwright](https://playwright.dev/dotnet/) (automação do portal),
+Microsoft.Data.Sqlite (banco local) e [Velopack](https://velopack.io) (instalador e
+atualização automática).
 
 ### Estrutura
 
@@ -102,7 +133,9 @@ O código fica em `ContaPonto/`:
 | `Bancodados.cs` | persistência em SQLite (dias, ajustes manuais, cabeçalho) |
 | `Navegadorplaywright.cs` | wrapper do Playwright: navegação, download, sessão salva |
 | `Configuracao.cs` | leitura e gravação das credenciais |
-| `Instalador/` | scripts que geram o instalador (IExpress) |
+| `Program.cs` | ponto de entrada: inicializa o Velopack antes do WPF |
+| `Atualizador.cs` | procura versão nova, pergunta e aplica a atualização |
+| `Instalador/gerar-instalador.ps1` | compila e empacota com o Velopack (usado pelo CI) |
 
 `ExemploMemoria/` é uma cópia didática do projeto organizada em pastas, com `CLAUDE.md`
 e documentação. Ela não é compilada junto (fica excluída no `.csproj`).

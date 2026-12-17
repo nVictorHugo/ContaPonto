@@ -1,84 +1,54 @@
-﻿# Gera Instalador\saida\ContaPonto-Setup.exe (self-contained, não exige .NET no outro PC).
-# Uso: powershell -ExecutionPolicy Bypass -File Instalador\gerar-instalador.ps1
+﻿# Gera o pacote do Velopack (Setup.exe + arquivos de atualização) a partir da <Version>
+# do ContaPonto.csproj. Usado pelo GitHub Actions (.github/workflows/release.yml) e
+# também pode rodar local para testar.
+#
+# Uso local:  powershell -ExecutionPolicy Bypass -File Instalador\gerar-instalador.ps1
+# Requer o vpk na MESMA versão do pacote Velopack do csproj:
+#             dotnet tool install -g vpk --version 1.2.161
+param(
+    [string]$Saida = (Join-Path $PSScriptRoot 'saida'),
+    [string]$Notas = ''
+)
 $ErrorActionPreference = 'Stop'
-$raiz    = Split-Path $PSScriptRoot -Parent
-$saida   = Join-Path $PSScriptRoot 'saida'
-$tmp     = Join-Path $env:TEMP 'ContaPonto-instalador'
-$publish = Join-Path $tmp 'publish'
-$pacote  = Join-Path $tmp 'pacote'
 
-if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
-New-Item -ItemType Directory -Force $publish, $pacote, $saida | Out-Null
+$raiz   = Split-Path $PSScriptRoot -Parent
+$csproj = Join-Path $raiz 'ContaPonto.csproj'
 
-Write-Host '> dotnet publish (win-x64, self-contained)'
-dotnet publish (Join-Path $raiz 'ContaPonto.csproj') -c Release -r win-x64 --self-contained true -p:DebugType=None -o $publish
-if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falhou' }
+[xml]$projeto = Get-Content $csproj
+$versao = @($projeto.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+if (-not $versao) { throw 'Não encontrei <Version> no ContaPonto.csproj.' }
 
-# Não distribuir as credenciais de quem gerou o pacote: appsettings.json vai em branco.
-$cfg = Get-Content (Join-Path $publish 'appsettings.json') -Raw | ConvertFrom-Json
-$cfg.NatCorp.Matricula = ''
-$cfg.NatCorp.Senha = ''
-$cfg | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $publish 'appsettings.json') -Encoding UTF8
+$publish = Join-Path ([IO.Path]::GetTempPath()) 'ContaPonto-publish'
+if (Test-Path $publish) { Remove-Item -Recurse -Force $publish }
 
-Write-Host '> compactando'
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory($publish, (Join-Path $pacote 'ContaPonto.zip'), 'Optimal', $false)
+Write-Host "> dotnet publish $versao (win-x64, self-contained)"
+dotnet publish $csproj -c Release -r win-x64 --self-contained true -p:DebugType=None -o $publish
+if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falhou.' }
 
-# PowerShell 5.1 precisa de BOM para ler acentos corretamente.
-$texto = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'instalar.ps1'))
-[System.IO.File]::WriteAllText((Join-Path $pacote 'instalar.ps1'), $texto, (New-Object System.Text.UTF8Encoding $true))
-Set-Content (Join-Path $pacote 'instalar.cmd') -Encoding ASCII -Value '@powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0instalar.ps1"'
+# O appsettings.json distribuído vai SEMPRE em branco. As credenciais de cada usuário
+# ficam em %LocalAppData%\ContaPonto\appsettings.json, fora da pasta do app: instalar
+# ou atualizar nunca mexe nelas.
+$vazio = [ordered]@{ NatCorp = [ordered]@{ Url = ''; Empresa = ''; Matricula = ''; Senha = '' } }
+$vazio | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $publish 'appsettings.json') -Encoding UTF8
 
-Write-Host '> iexpress'
-$exe = Join-Path $saida 'ContaPonto-Setup.exe'
-if (Test-Path $exe) { Remove-Item -Force $exe }
-$sed = Join-Path $tmp 'ContaPonto.sed'
-@"
-[Version]
-Class=IEXPRESS
-SEDVersion=3
-[Options]
-PackagePurpose=InstallApp
-ShowInstallProgramWindow=1
-HideExtractAnimation=0
-UseLongFileName=1
-InsideCompressed=0
-CAB_FixedSize=0
-CAB_ResvCodeSigning=0
-RebootMode=N
-InstallPrompt=%InstallPrompt%
-DisplayLicense=%DisplayLicense%
-FinishMessage=%FinishMessage%
-TargetName=%TargetName%
-FriendlyName=%FriendlyName%
-AppLaunched=%AppLaunched%
-PostInstallCmd=%PostInstallCmd%
-AdminQuietInstCmd=%AdminQuietInstCmd%
-UserQuietInstCmd=%UserQuietInstCmd%
-SourceFiles=SourceFiles
-[Strings]
-InstallPrompt=Instalar o Conta Ponto neste computador?
-DisplayLicense=
-FinishMessage=
-TargetName=$exe
-FriendlyName=Conta Ponto - Instalador
-AppLaunched=cmd /c instalar.cmd
-PostInstallCmd=<None>
-AdminQuietInstCmd=
-UserQuietInstCmd=
-FILE0="ContaPonto.zip"
-FILE1="instalar.ps1"
-FILE2="instalar.cmd"
-[SourceFiles]
-SourceFiles0=$pacote\
-[SourceFiles0]
-%FILE0%=
-%FILE1%=
-%FILE2%=
-"@ | Set-Content $sed -Encoding ASCII
+# packId diferente de "ContaPonto": o Velopack instala em %LocalAppData%\<packId> e apaga
+# essa pasta ao desinstalar. Os dados do usuário ficam em %LocalAppData%\ContaPonto.
+$argumentos = @(
+    'pack',
+    '--packId', 'ContaPonto.App',
+    '--packVersion', $versao,
+    '--packDir', $publish,
+    '--mainExe', 'ContaPonto.exe',
+    '--packTitle', 'Conta Ponto',
+    '--packAuthors', 'Conta Ponto',
+    '--icon', (Join-Path $raiz 'Assets\ContaPonto.ico'),
+    '--outputDir', $Saida
+)
+if ($Notas) { $argumentos += @('--releaseNotes', $Notas) }
 
-$p = Start-Process -FilePath "$env:WINDIR\System32\iexpress.exe" -ArgumentList '/N', '/Q', $sed -Wait -PassThru
-if ($p.ExitCode -ne 0 -or -not (Test-Path $exe)) { throw "iexpress falhou (código $($p.ExitCode))" }
+Write-Host "> vpk pack $versao"
+vpk @argumentos
+if ($LASTEXITCODE -ne 0) { throw 'vpk pack falhou.' }
 
-Remove-Item -Recurse -Force $tmp
-Write-Host ("OK: {0} ({1:N1} MB)" -f $exe, ((Get-Item $exe).Length / 1MB))
+Remove-Item -Recurse -Force $publish
+Write-Host "OK: versão $versao em $Saida"

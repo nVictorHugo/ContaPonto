@@ -23,8 +23,13 @@ namespace ContaPonto
         public MainWindow()
         {
             InitializeComponent();
-            // Ao abrir, mostra o que já estiver salvo no banco (dias e ajustes manuais).
-            Loaded += async (_, _) => await CarregarDoBancoAsync();
+            // Ao abrir, mostra o que já estiver salvo no banco (dias e ajustes manuais)
+            // e depois procura uma versão nova do app no GitHub.
+            Loaded += async (_, _) =>
+            {
+                await CarregarDoBancoAsync();
+                await Atualizador.VerificarAsync(this);
+            };
         }
 
         private async Task CarregarDoBancoAsync()
@@ -72,7 +77,6 @@ namespace ContaPonto
 
         // ------------------------------------------------------------- NatCorp RH
 
-        // URL usada se o appsettings.json não informar uma.
         private async void AbrirNatCorp_Click(object sender, RoutedEventArgs e)
         {
             // O endereço do portal não fica no código: vem da tela de Configurações.

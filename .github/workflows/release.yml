@@ -1,0 +1,78 @@
+# Publica uma release com atualização automática (Velopack) sempre que a <Version> do
+# ContaPonto.csproj muda no main. Se a release daquela versão já existe, não faz nada.
+# Os apps instalados encontram a versão nova ao abrir e perguntam se o usuário quer atualizar.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ContaPonto/ContaPonto.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      VPK_VERSION: 1.2.161   # tem que ser igual ao pacote Velopack do csproj
+      GH_TOKEN: ${{ github.token }}
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler versão do csproj
+        id: versao
+        shell: pwsh
+        run: |
+          [xml]$projeto = Get-Content ContaPonto/ContaPonto.csproj
+          $v = @($projeto.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if (-not $v) { throw 'Não encontrei <Version> no ContaPonto.csproj.' }
+          gh release view "v$v" *> $null
+          $existe = $LASTEXITCODE -eq 0
+          "versao=$v" >> $env:GITHUB_OUTPUT
+          "existe=$($existe.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($existe) { Write-Host "A release v$v já existe: nada a publicar." }
+          exit 0
+
+      - uses: actions/setup-dotnet@v4
+        if: steps.versao.outputs.existe == 'false'
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Instalar vpk
+        if: steps.versao.outputs.existe == 'false'
+        shell: pwsh
+        run: dotnet tool install -g vpk --version $env:VPK_VERSION
+
+      - name: Notas da versão (mensagem do commit)
+        if: steps.versao.outputs.existe == 'false'
+        shell: pwsh
+        run: |
+          git log -1 --format=%B |
+            Where-Object { $_ -notmatch '^Co-Authored-By:' } |
+            Set-Content notas.md -Encoding utf8
+
+      - name: Baixar a release anterior (para gerar a atualização incremental)
+        if: steps.versao.outputs.existe == 'false'
+        shell: pwsh
+        run: vpk download github --repoUrl $env:REPO_URL --token $env:GH_TOKEN -o Releases
+
+      - name: Empacotar
+        if: steps.versao.outputs.existe == 'false'
+        shell: pwsh
+        run: ./ContaPonto/Instalador/gerar-instalador.ps1 -Saida Releases -Notas notas.md
+
+      - name: Publicar a release
+        if: steps.versao.outputs.existe == 'false'
+        shell: pwsh
+        run: >
+          vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN -o Releases
+          --publish --releaseName "Conta Ponto ${{ steps.versao.outputs.versao }}"
+          --tag "v${{ steps.versao.outputs.versao }}" --targetCommitish ${{ github.sha }}
