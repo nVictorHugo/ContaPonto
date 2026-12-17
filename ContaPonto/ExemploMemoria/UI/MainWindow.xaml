@@ -1,0 +1,245 @@
+﻿<Window x:Class="ContaPonto.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Conta Ponto" Height="720" Width="1080" MinHeight="500" MinWidth="820"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver"
+        Background="#F5F6F8" FontFamily="Segoe UI" FontSize="13">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="Positivo" Color="#1B7F3B"/>
+        <SolidColorBrush x:Key="Negativo" Color="#C62828"/>
+        <SolidColorBrush x:Key="Suave" Color="#6B7280"/>
+
+        <Style x:Key="Cartao" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderBrush" Value="#E3E5E8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+
+        <Style x:Key="Rotulo" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Suave}"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+
+        <Style x:Key="Valor" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+
+        <Style x:Key="CelulaCentro" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="CelulaSaldo" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SaldoSinal}" Value="1">
+                    <Setter Property="Foreground" Value="{StaticResource Positivo}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding SaldoSinal}" Value="-1">
+                    <Setter Property="Foreground" Value="{StaticResource Negativo}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="16">
+
+        <!-- Barra superior -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="BtnNatCorp" Content="Importar PDF do NatCorp" Click="AbrirNatCorp_Click" Padding="16,6" Margin="8,0,0,0"
+                        FontWeight="SemiBold" Background="#1565C0" Foreground="White" BorderBrush="#0D47A1"/>
+                <Button Content="Abrir PDF..." Click="AbrirPdf_Click" Padding="16,6" FontWeight="SemiBold"/>
+                <Button Content="Limpar banco" Click="LimparBanco_Click" Padding="16,6" Margin="8,0,0,0"
+                        FontWeight="SemiBold" Background="#FBE9E7" Foreground="#B71C1C" BorderBrush="#E6A99F"
+                        ToolTip="Apaga todos os dias e ajustes manuais salvos."/>
+                <Button Content="⚙ Configurações" Click="Configuracoes_Click" Padding="16,6" Margin="8,0,0,0"
+                        FontWeight="SemiBold" ToolTip="Definir matrícula e senha do NatCorp."/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                <CheckBox x:Name="ChkFimDeSemana" IsChecked="True" VerticalAlignment="Center"
+                          Content="Sábados e domingos são folga"
+                          Checked="Opcoes_Changed" Unchecked="Opcoes_Changed"/>
+                <CheckBox x:Name="ChkTolerancia" IsChecked="False" Margin="20,0,6,0" VerticalAlignment="Center"
+                          Content="Aplicar tolerância de"
+                          Checked="Opcoes_Changed" Unchecked="Opcoes_Changed"/>
+                <TextBox x:Name="TxtTolerancia" Text="10" Width="36" TextAlignment="Center"
+                         VerticalContentAlignment="Center" TextChanged="Opcoes_Changed"/>
+                <TextBlock Text="min/dia" Margin="6,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Dados do colaborador -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Cartao}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Colaborador" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblNome" Text="—" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Período" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblPeriodo" Text="—"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Emissão do espelho" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblEmissao" Text="—"/>
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="Arquivo" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblArquivo" Text="—" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Resumo -->
+        <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Cartao}">
+                <StackPanel>
+                    <TextBlock Text="Horas extras" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblExtras" Text="00:00" Style="{StaticResource Valor}" Foreground="{StaticResource Positivo}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Cartao}">
+                <StackPanel>
+                    <TextBlock Text="Horas faltantes" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblFaltantes" Text="00:00" Style="{StaticResource Valor}" Foreground="{StaticResource Negativo}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Cartao}">
+                <StackPanel>
+                    <TextBlock Text="Saldo do período" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblSaldoPeriodo" Text="00:00" Style="{StaticResource Valor}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Style="{StaticResource Cartao}">
+                <StackPanel>
+                    <TextBlock Text="Saldo BH anterior (PDF)" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblSaldoAnterior" Text="00:00" Style="{StaticResource Valor}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource Cartao}" Background="#EEF4FF" BorderBrush="#C9D9F5">
+                <StackPanel>
+                    <TextBlock Text="Saldo final" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblSaldoFinal" Text="00:00" Style="{StaticResource Valor}" FontSize="24"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="5" Style="{StaticResource Cartao}" Margin="0" Background="#E9F7EF" BorderBrush="#BFE6CF"
+                    ToolTip="Hora de bater a saída hoje para zerar o saldo final. Aparece quando você está no último período de um dia em aberto.">
+                <StackPanel>
+                    <TextBlock Text="Sair às (zera saldo)" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="LblSugestaoSaida" Text="—" Style="{StaticResource Valor}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Aviso de dias com problema -->
+        <TextBlock x:Name="LblAlerta" DockPanel.Dock="Bottom" Margin="0,10,0,0"
+                   Foreground="#9A6700" Visibility="Collapsed" TextWrapping="Wrap"/>
+
+        <!-- Dica de edição manual -->
+        <TextBlock DockPanel.Dock="Top" Margin="2,0,0,8" Foreground="{StaticResource Suave}"
+                   Text="Sistema web desatualizado? Clique duas vezes na coluna Batidas e digite os horários (ex.: 08:00 12:00 13:00 17:00). Deixe em branco para voltar ao PDF."/>
+
+        <!-- Tabela de dias -->
+        <Grid>
+            <DataGrid x:Name="GridDias" AutoGenerateColumns="False" IsReadOnly="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="#ECEDEF" BorderBrush="#E3E5E8"
+                      Background="White" RowHeight="30" CanUserReorderColumns="False"
+                      SelectionMode="Single" CanUserAddRows="False"
+                      CellEditEnding="GridDias_CellEditEnding">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Situacao}" Value="Falta">
+                                <Setter Property="Background" Value="#FDECEC"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Situacao}" Value="Incompleto">
+                                <Setter Property="Background" Value="#FFF4D6"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Situacao}" Value="EmAndamento">
+                                <Setter Property="Background" Value="#EEF4FF"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Situacao}" Value="Feriado">
+                                <Setter Property="Background" Value="#F3F4F6"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Situacao}" Value="FimDeSemana">
+                                <Setter Property="Background" Value="#F3F4F6"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Situacao}" Value="Futuro">
+                                <Setter Property="Foreground" Value="#A0A4AB"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Situacao}" Value="AntesAdmissao">
+                                <Setter Property="Foreground" Value="#A0A4AB"/>
+                            </DataTrigger>
+                            <!-- Ajuste manual: destaca a linha corrigida à mão (vem por último
+                                 para ter prioridade sobre as cores de situação). -->
+                            <DataTrigger Binding="{Binding Ajustado}" Value="True">
+                                <Setter Property="Background" Value="#E3F2FD"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Data" Binding="{Binding DataTexto}" Width="90" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Dia" Binding="{Binding DiaSemana}" Width="50" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Jornada prevista" Binding="{Binding PrevistaTexto}" Width="190" IsReadOnly="True"/>
+                    <!-- Única coluna editável: clique 2x para corrigir as batidas à mão. -->
+                    <DataGridTextColumn Header="Batidas (editável ✎)" Width="200" IsReadOnly="False"
+                                        Binding="{Binding BatidasCampo, Mode=TwoWay,
+                                                  UpdateSourceTrigger=LostFocus,
+                                                  ValidatesOnExceptions=True,
+                                                  NotifyOnValidationError=True}"/>
+                    <DataGridTextColumn Header="Previsto" Binding="{Binding PrevistoTexto}" Width="75" IsReadOnly="True"
+                                        ElementStyle="{StaticResource CelulaCentro}"/>
+                    <DataGridTextColumn Header="Trabalhado" Binding="{Binding TrabalhadoTexto}" Width="85" IsReadOnly="True"
+                                        ElementStyle="{StaticResource CelulaCentro}"/>
+                    <DataGridTextColumn Header="Saldo" Binding="{Binding SaldoTexto}" Width="75" IsReadOnly="True"
+                                        ElementStyle="{StaticResource CelulaSaldo}"/>
+                    <DataGridTextColumn Header="Situação" Binding="{Binding SituacaoTexto}" Width="130" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Observação" Binding="{Binding Observacao}" Width="*" IsReadOnly="True"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Mensagem inicial -->
+            <Border x:Name="PainelVazio" Background="White" BorderBrush="#C9CDD3" BorderThickness="2"
+                    CornerRadius="8">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Arraste o PDF do espelho de ponto aqui" FontSize="18"
+                               FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                    <TextBlock Text="ou clique em “Abrir PDF...”" Foreground="{StaticResource Suave}"
+                               HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

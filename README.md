@@ -56,10 +56,10 @@ emitido antes da mudança e só depois o mais recente.
 O instalador não exige administrador nem .NET instalado (é self-contained):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Instalador\gerar-instalador.ps1
+powershell -ExecutionPolicy Bypass -File ContaPonto\Instalador\gerar-instalador.ps1
 ```
 
-Isso gera `Instalador\saida\ContaPonto-Setup.exe`. Ao rodar o instalador, ele:
+Isso gera `ContaPonto\Instalador\saida\ContaPonto-Setup.exe`. Ao rodar o instalador, ele:
 
 - instala o app em `%LOCALAPPDATA%\Programs\ContaPonto`;
 - cria atalhos no Menu Iniciar e na Área de Trabalho;
@@ -67,7 +67,9 @@ Isso gera `Instalador\saida\ContaPonto-Setup.exe`. Ao rodar o instalador, ele:
 
 Rodar de novo atualiza a instalação. O pacote é gerado com matrícula e senha em branco.
 
-Na primeira execução, abra **Configurações** e informe matrícula e senha do NatCorp.
+Na primeira execução, abra **Configurações** e informe o endereço do portal NatCorp, o
+código da empresa, a matrícula e a senha. Nenhum desses dados fica no código ou no
+repositório.
 
 ## Desenvolvimento
 
@@ -78,7 +80,7 @@ Requisitos:
 - Microsoft Edge (usado pelo Playwright para acessar o NatCorp).
 
 ```powershell
-dotnet run
+dotnet run --project ContaPonto
 ```
 
 Dependências: [PdfPig](https://github.com/UglyToad/PdfPig) (leitura do PDF),
@@ -86,6 +88,8 @@ Dependências: [PdfPig](https://github.com/UglyToad/PdfPig) (leitura do PDF),
 Microsoft.Data.Sqlite (banco local).
 
 ### Estrutura
+
+O código fica em `ContaPonto/`:
 
 | Arquivo | Responsabilidade |
 |---|---|
@@ -113,5 +117,5 @@ e documentação. Ela não é compilada junto (fica excluída no `.csproj`).
 | PDFs baixados e log da importação | `Documentos\ContaPonto\` |
 
 > **Credenciais:** a configuração do usuário fica fora do repositório. O
-> `appsettings.json` da raiz do projeto serve apenas de semente e deve ficar com
-> `Matricula` e `Senha` em branco. Não faça commit dele com valores preenchidos.
+> `ContaPonto/appsettings.json` serve apenas de semente e deve ficar com todos os campos
+> em branco. Não faça commit dele com URL, empresa, matrícula ou senha preenchidos.

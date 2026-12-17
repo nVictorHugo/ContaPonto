@@ -1,0 +1,169 @@
+﻿using System;
+using System.Linq;
+using ContaPonto.Models;
+
+namespace ContaPonto.Services
+{
+    public record OpcoesCalculo(
+        bool IgnorarFimDeSemana,
+        bool AplicarTolerancia,
+        int ToleranciaMinutos);
+
+    public record ResumoSaldo(
+        int MinutosExtras,
+        int MinutosFaltantes,
+        int SaldoPeriodo,
+        int DiasContabilizados,
+        int DiasComAlerta);
+
+    public static class CalculadoraHoras
+    {
+        public static ResumoSaldo Calcular(EspelhoPonto espelho, OpcoesCalculo opcoes)
+        {
+            // Dias depois da emissão do espelho ainda não aconteceram.
+            var referencia = espelho.DataEmissao ?? DateOnly.FromDateTime(DateTime.Today);
+
+            int extras = 0, faltantes = 0, contabilizados = 0, alertas = 0;
+
+            foreach (var dia in espelho.Dias)
+            {
+                CalcularDia(dia, espelho.Admissao, referencia, opcoes);
+
+                if (dia.Situacao == SituacaoDia.Incompleto) alertas++;
+
+                if (dia.SaldoMinutos is int s)
+                {
+                    contabilizados++;
+                    if (s > 0) extras += s;
+                    else faltantes += -s;
+                }
+            }
+
+            return new ResumoSaldo(extras, faltantes, extras - faltantes, contabilizados, alertas);
+        }
+
+        /// <summary>
+        /// Sugere a hora de bater a saída hoje para que o saldo final fique zerado.
+        /// Ex.: se a saída normal seria 17:00 e há +30min acumulados, sugere 16:30
+        /// (sai mais cedo para gastar o extra). Com saldo negativo, sugere sair mais tarde.
+        ///
+        /// Só vale quando há um dia em andamento (você está "picado" dentro do expediente)
+        /// e já é o último período do dia — aí não falta nenhum intervalo pelo caminho.
+        /// Retorna null quando não dá para sugerir ou a hora cairia fora do dia.
+        /// </summary>
+        /// <param name="saldoAcumuladoMinutos">
+        /// Saldo final atual (BH anterior + saldo dos dias fechados). O dia em andamento
+        /// ainda não entra nesse total, então é exatamente o que precisa ser abatido.
+        /// </param>
+        public static TimeOnly? SugerirHoraSaida(EspelhoPonto espelho, int saldoAcumuladoMinutos)
+        {
+            // Dia em aberto: marcado como "em andamento" e com número ímpar de batidas
+            // (a última é uma entrada, ou seja, você está trabalhando agora).
+            var dia = espelho.Dias.FirstOrDefault(d =>
+                d.Situacao == SituacaoDia.EmAndamento && d.BatidasEfetivas.Count % 2 == 1);
+            if (dia is null) return null;
+
+            var batidas = dia.BatidasEfetivas;
+
+            // Precisa estar no último período previsto; senão ainda há intervalos (almoço)
+            // a descontar e a conta erraria. Sem jornada prevista, aceita o melhor esforço.
+            bool ultimoPeriodo = dia.JornadaPrevista.Count == 0
+                || batidas.Count >= dia.JornadaPrevista.Count - 1;
+            if (!ultimoPeriodo) return null;
+
+            // Minutos já fechados (pares completos) e a hora da última entrada em aberto.
+            var fechadas = batidas.Take(batidas.Count - 1).ToList();
+            int trabalhadoAteAgora = Horas.SomarPares(fechadas) ?? 0;
+            var ultimaEntrada = batidas[^1];
+
+            // Saída para zerar o DIA (bater exatamente a jornada prevista).
+            int saidaNormal = Horas.EmMinutos(ultimaEntrada) + (dia.MinutosPrevistos - trabalhadoAteAgora);
+
+            // E para zerar o SALDO FINAL, abate o acumulado dessa saída.
+            int sugerida = saidaNormal - saldoAcumuladoMinutos;
+
+            if (sugerida < 0 || sugerida >= 24 * 60) return null;
+            return new TimeOnly(sugerida / 60, sugerida % 60);
+        }
+
+        private static void CalcularDia(DiaPonto dia, DateOnly? admissao, DateOnly referencia, OpcoesCalculo opcoes)
+        {
+            dia.MinutosPrevistos = 0;
+            dia.MinutosTrabalhados = null;
+            dia.SaldoMinutos = null;
+            dia.Observacao = "";
+
+            if (admissao is DateOnly adm && dia.Data < adm)
+            {
+                dia.Situacao = SituacaoDia.AntesAdmissao;
+                return;
+            }
+
+            if (dia.Data > referencia)
+            {
+                dia.Situacao = SituacaoDia.Futuro;
+                return;
+            }
+
+            bool fimDeSemana = dia.Data.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            bool folga = dia.Feriado || (opcoes.IgnorarFimDeSemana && fimDeSemana);
+            var situacaoFolga = dia.Feriado ? SituacaoDia.Feriado : SituacaoDia.FimDeSemana;
+
+            dia.MinutosPrevistos = folga ? 0 : Horas.SomarPares(dia.JornadaPrevista) ?? 0;
+
+            var batidas = dia.BatidasEfetivas;
+
+            // Número ímpar de batidas: não dá para saber qual marcação está faltando.
+            if (batidas.Count % 2 != 0)
+            {
+                dia.Situacao = dia.Data == referencia ? SituacaoDia.EmAndamento : SituacaoDia.Incompleto;
+                dia.Observacao = dia.Situacao == SituacaoDia.EmAndamento
+                    ? "Dia da emissão do espelho, ainda em andamento"
+                    : $"{batidas.Count} batida(s): verifique com o RH. Dia fora do saldo.";
+                return;
+            }
+
+            if (batidas.Count == 0)
+            {
+                if (folga)
+                {
+                    dia.Situacao = situacaoFolga;
+                    return;
+                }
+                if (dia.Data == referencia)
+                {
+                    dia.Situacao = SituacaoDia.EmAndamento;
+                    dia.Observacao = "Dia da emissão do espelho, sem batidas ainda";
+                    return;
+                }
+
+                dia.Situacao = SituacaoDia.Falta;
+                dia.MinutosTrabalhados = 0;
+                dia.SaldoMinutos = -dia.MinutosPrevistos;
+                dia.Observacao = "Sem batidas em dia útil";
+                return;
+            }
+
+            int trabalhado = Horas.SomarPares(batidas) ?? 0;
+            int saldo = trabalhado - dia.MinutosPrevistos;
+
+            if (folga)
+            {
+                dia.Situacao = situacaoFolga;
+                dia.Observacao = "Trabalho em dia de folga: tudo conta como extra";
+            }
+            else
+            {
+                dia.Situacao = SituacaoDia.Normal;
+                if (opcoes.AplicarTolerancia && saldo != 0 && Math.Abs(saldo) <= opcoes.ToleranciaMinutos)
+                {
+                    dia.Observacao = $"Variação de {Horas.FormatarSaldo(saldo)} dentro da tolerância";
+                    saldo = 0;
+                }
+            }
+
+            dia.MinutosTrabalhados = trabalhado;
+            dia.SaldoMinutos = saldo;
+        }
+    }
+}

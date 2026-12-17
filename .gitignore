@@ -1,0 +1,18 @@
+# Build e IDE
+bin/
+obj/
+.vs/
+*.user
+
+# Perfis de publicação têm caminhos locais da máquina
+**/Properties/PublishProfiles/
+
+# Instalador gerado (binários grandes)
+**/Instalador/saida/
+
+# Dados locais e sensíveis: não versionar
+botao-natcorp.html
+*.pdf
+*.db
+*.log
+sessao.bin
