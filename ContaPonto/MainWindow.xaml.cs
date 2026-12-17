@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -96,9 +97,46 @@ namespace ContaPonto
 
         // ------------------------------------------------------------- NatCorp RH
 
+        /// <summary>Baixa o espelho de ponto padrão do NatCorp e importa no app.</summary>
         private async void BaixarNatCorp_Executed(object sender, ExecutedRoutedEventArgs e)
         {
-            if (_baixandoNatCorp) return;
+            var pdf = await BaixarPdfDoNatCorpAsync(null, "espelho-ponto", BtnNatCorp, TxtBtnNatCorp, "Baixar do NatCorp");
+            if (pdf is not null)
+                await CarregarAsync(pdf, Configuracao.Carregar().Importacao.SobrescreverNatCorp);
+        }
+
+        /// <summary>
+        /// Baixa o "Espelho Detalhado" do NatCorp e abre o PDF. Ele só serve para consulta:
+        /// não é importado (o leitor de PDF do app conhece só o layout do espelho padrão).
+        /// </summary>
+        private async void BaixarEspelhoDetalhado_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            var pdf = await BaixarPdfDoNatCorpAsync("Detalhad", "espelho-detalhado", BtnDetalhado, TxtBtnDetalhado,
+                "Espelho detalhado");
+            if (pdf is null) return;
+
+            Avisos.MessageQueue?.Enqueue("Espelho detalhado salvo em Documentos\\ContaPonto.");
+            try
+            {
+                Process.Start(new ProcessStartInfo(pdf) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"O PDF foi salvo, mas não deu para abrir.\n\n{pdf}\n\n{ex.Message}",
+                    "Espelho detalhado", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+
+        /// <summary>
+        /// Entra no NatCorp, gera o relatório do espelho e salva o PDF em Documentos\ContaPonto.
+        /// <paramref name="textoTipoRelatorio"/> escolhe o "Tipo Relatório" pelo texto da opção
+        /// (ex.: "Detalhad"); null deixa o tipo padrão da tela. Mostra o progresso no botão
+        /// informado. Devolve o caminho do PDF, ou null se falhou (o erro já foi mostrado).
+        /// </summary>
+        private async Task<string?> BaixarPdfDoNatCorpAsync(string? textoTipoRelatorio, string prefixoArquivo,
+            System.Windows.Controls.Button botao, System.Windows.Controls.TextBlock rotulo, string textoBotao)
+        {
+            if (_baixandoNatCorp) return null;
 
             // O endereço do portal não fica no código: vem da tela de Configurações.
             var configuracao = Configuracao.Carregar();
@@ -107,11 +145,11 @@ namespace ContaPonto
                 MessageBox.Show(this,
                     "Informe o endereço do NatCorp em Configurações (Ctrl+,) antes de baixar.",
                     "NatCorp RH", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                return null;
             }
 
-            DefinirBaixando(true);
-            RegistrarEtapa("===== Importação do NatCorp iniciada =====");
+            DefinirBaixando(true, botao, rotulo, textoBotao);
+            RegistrarEtapa($"===== Download do NatCorp iniciado ({textoBotao}) =====");
             try
             {
                 // Credenciais e endereço vêm da configuração do usuário (fora do código-fonte).
@@ -168,9 +206,9 @@ namespace ContaPonto
                                    ex.Message.Split('\n')[0]);
                 }
 
-                var pdf = await NavegarAteOPdfAsync(nav);
+                var pdf = await NavegarAteOPdfAsync(nav, textoTipoRelatorio, prefixoArquivo);
                 RegistrarEtapa("PDF salvo em " + pdf);
-                await CarregarAsync(pdf, configuracao.Importacao.SobrescreverNatCorp);
+                return pdf;
             }
             catch (Exception ex)
             {
@@ -179,19 +217,24 @@ namespace ContaPonto
                     "Não foi possível baixar o espelho automaticamente.\n\n" +
                     $"Parou em: {_etapaAtual}\n\n{ex.Message}\n\nDetalhes em: {ArquivoLogNatCorp}",
                     "NatCorp RH", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return null;
             }
             finally
             {
-                DefinirBaixando(false);
+                DefinirBaixando(false, botao, rotulo, textoBotao);
             }
         }
 
-        /// <summary>Mostra no botão que o download está em andamento (anel de progresso e texto).</summary>
-        private void DefinirBaixando(bool baixando)
+        /// <summary>
+        /// Mostra no botão que o download está em andamento (anel de progresso e texto).
+        /// Só um download do NatCorp por vez: os dois botões compartilham a trava.
+        /// </summary>
+        private void DefinirBaixando(bool baixando, System.Windows.Controls.Button botao,
+            System.Windows.Controls.TextBlock rotulo, string textoBotao)
         {
             _baixandoNatCorp = baixando;
-            MaterialDesignThemes.Wpf.ButtonProgressAssist.SetIsIndicatorVisible(BtnNatCorp, baixando);
-            TxtBtnNatCorp.Text = baixando ? "Baixando do NatCorp…" : "Baixar do NatCorp";
+            MaterialDesignThemes.Wpf.ButtonProgressAssist.SetIsIndicatorVisible(botao, baixando);
+            rotulo.Text = baixando ? "Baixando…" : textoBotao;
         }
 
         // ---- Diagnóstico da importação: passo atual + log em arquivo ----
@@ -298,7 +341,8 @@ namespace ContaPonto
         /// Fluxo: menu "Frequência" → tile "Espelho de Ponto" → "Listar Relatório"
         /// (habilita o botão de gerar) → "Gerar Relatório" (dispara o PDF).
         /// </summary>
-        private static async Task<string> NavegarAteOPdfAsync(NavegadorPlaywright nav)
+        private static async Task<string> NavegarAteOPdfAsync(NavegadorPlaywright nav,
+            string? textoTipoRelatorio, string prefixoArquivo)
         {
             //Login
 
@@ -360,6 +404,35 @@ namespace ContaPonto
                 }", hoje);
             await AssentarAsync(pagina, 10_000);
 
+            // 3.2) Tipo de relatório (select #P45_TIPO_RELATORIO: Espelho Abonado, Folha de
+            //      Ponto, Horas Contratual, Espelho Detalhado...). Escolhe pela parte do texto da
+            //      opção, não pelo código, para sobreviver a mudanças de código no portal.
+            //      Sem tipo pedido, fica o padrão da tela: como o login começa por :LOGOUT:,
+            //      cada download abre uma sessão nova e o padrão volta sozinho.
+            if (textoTipoRelatorio is not null)
+            {
+                RegistrarEtapa($"Escolhendo o tipo de relatório \"{textoTipoRelatorio}…\"");
+                var escolhido = await frame.EvaluateAsync<string?>(
+                    @"(texto) => {
+                        const sel = document.querySelector('#P45_TIPO_RELATORIO');
+                        if (!sel) return null;
+                        const op = [...sel.options].find(o => o.text.toLowerCase().includes(texto.toLowerCase()));
+                        if (!op) return null;
+                        if (window.apex && apex.item && apex.item('P45_TIPO_RELATORIO').node) {
+                            apex.item('P45_TIPO_RELATORIO').setValue(op.value);
+                        } else {
+                            sel.value = op.value;
+                            sel.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                        return op.text.trim();
+                    }", textoTipoRelatorio);
+                if (escolhido is null)
+                    throw new InvalidOperationException(
+                        $"Não encontrei a opção \"{textoTipoRelatorio}…\" no campo \"Tipo Relatório\" do NatCorp.");
+                RegistrarEtapa("Tipo de relatório: " + escolhido);
+                await AssentarAsync(pagina, 10_000);
+            }
+
             // 4) Lista o relatório (AJAX que preenche a grade e habilita o "Gerar").
             RegistrarEtapa("Clicando em \"Listar Relatório\"");
             await frame.Locator("#P45_LIST_ESPELHO").First.ClickAsync();
@@ -410,7 +483,7 @@ namespace ContaPonto
             var pasta = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ContaPonto");
             Directory.CreateDirectory(pasta);
-            var destino = Path.Combine(pasta, $"espelho-ponto-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
+            var destino = Path.Combine(pasta, $"{prefixoArquivo}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
             await File.WriteAllBytesAsync(destino, bytes);
             return destino;
         }

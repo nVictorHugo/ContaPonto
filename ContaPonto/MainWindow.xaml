@@ -16,6 +16,7 @@
     <!-- Atalhos de teclado: cada comando tem seus gestos em Comandos.cs -->
     <Window.CommandBindings>
         <CommandBinding Command="local:Comandos.BaixarNatCorp" Executed="BaixarNatCorp_Executed"/>
+        <CommandBinding Command="local:Comandos.BaixarEspelhoDetalhado" Executed="BaixarEspelhoDetalhado_Executed"/>
         <CommandBinding Command="local:Comandos.ImportarPdfLocal" Executed="ImportarPdfLocal_Executed"/>
         <CommandBinding Command="local:Comandos.IrParaHoje" Executed="IrParaHoje_Executed"/>
         <CommandBinding Command="local:Comandos.EditarBatidas" Executed="EditarBatidas_Executed"/>
@@ -207,6 +208,20 @@
                                 <StackPanel Orientation="Horizontal">
                                     <materialDesign:PackIcon Kind="FileUploadOutline" VerticalAlignment="Center"/>
                                     <TextBlock Text="Importar PDF local" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Cor secundária do tema (verde-azulado), que combina com o azul primário
+                                 e separa visualmente o "só consulta" das ações que importam dados. -->
+                            <Button x:Name="BtnDetalhado" Command="local:Comandos.BaixarEspelhoDetalhado" Height="40" Margin="12,0,0,0"
+                                    Style="{StaticResource MaterialDesignRaisedSecondaryButton}"
+                                    materialDesign:ButtonAssist.CornerRadius="20"
+                                    materialDesign:ButtonProgressAssist.IsIndeterminate="True"
+                                    materialDesign:ButtonProgressAssist.IsIndicatorVisible="False"
+                                    ToolTip="Baixa o Espelho Detalhado do NatCorp e abre o PDF, só para consulta: não muda os dias do app (Ctrl+E)">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="FileDocumentOutline" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtBtnDetalhado" Text="Espelho detalhado" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>

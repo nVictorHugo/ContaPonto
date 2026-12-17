@@ -9,6 +9,9 @@ a hora de saída para zerar o dia ou o saldo.
 - **Baixa o espelho de ponto do NatCorp.** O botão *Baixar do NatCorp* (F5) abre o
   portal no Microsoft Edge, faz login com a matrícula e a senha configuradas, baixa o PDF
   e já calcula. Se o login automático não der certo, dá para logar à mão na janela aberta.
+- **Baixa o Espelho Detalhado.** O botão *Espelho detalhado* (Ctrl+E) faz o mesmo
+  caminho no portal, mas escolhe o tipo de relatório "Espelho Detalhado", salva o PDF em
+  `Documentos\ContaPonto` e o abre. Ele é só para consulta: não muda os dias do app.
 - **Importa um PDF local.** O botão *Importar PDF local* (Ctrl+O) carrega um espelho que
   você já tenha salvo. Também dá para arrastar o PDF para a janela.
 - **Calcula o saldo de cada dia:** horas previstas (pela jornada do PDF), horas
@@ -32,6 +35,7 @@ a hora de saída para zerar o dia ou o saldo.
 | Atalho | Ação |
 |---|---|
 | F5 ou Ctrl+D | Baixar do NatCorp |
+| Ctrl+E | Baixar e abrir o Espelho Detalhado (só consulta) |
 | Ctrl+O | Importar PDF local |
 | Ctrl+H | Ir para hoje |
 | F2 | Corrigir as batidas do dia selecionado (Enter salva, Esc cancela) |

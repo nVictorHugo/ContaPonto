@@ -18,6 +18,10 @@ namespace ContaPonto
             "Baixar do NatCorp", "Baixa o espelho mais recente do NatCorp e importa",
             new KeyGesture(Key.F5), new KeyGesture(Key.D, ModifierKeys.Control));
 
+        public static readonly RoutedUICommand BaixarEspelhoDetalhado = Criar(
+            "Espelho detalhado", "Baixa o Espelho Detalhado do NatCorp e abre o PDF (só para consulta)",
+            new KeyGesture(Key.E, ModifierKeys.Control));
+
         public static readonly RoutedUICommand ImportarPdfLocal = Criar(
             "Importar PDF local", "Importa um PDF de espelho salvo no computador",
             new KeyGesture(Key.O, ModifierKeys.Control));
@@ -56,7 +60,7 @@ namespace ContaPonto
 
         public static IEnumerable<Atalho> Todos => new[]
         {
-            BaixarNatCorp, ImportarPdfLocal, IrParaHoje, EditarBatidas, AlternarTolerancia,
+            BaixarNatCorp, BaixarEspelhoDetalhado, ImportarPdfLocal, IrParaHoje, EditarBatidas, AlternarTolerancia,
             AlternarFimDeSemana, Configuracoes, ApagarDados, MostrarSobre, MostrarAtalhos
         }.Select(c => new Atalho(Teclas(c), c.Text, Descricoes[c]));
 
