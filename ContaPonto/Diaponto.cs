@@ -38,7 +38,23 @@ namespace ContaPonto.Models
             get => _jornadaPrevista;
             init => _jornadaPrevista = Horas.OrdenarJornada(value);
         }
-        private readonly List<TimeOnly> _jornadaPrevista = new();
+        private List<TimeOnly> _jornadaPrevista = new();
+
+        /// <summary>
+        /// true quando a jornada foi conferida com a escala do dia no Espelho Detalhado.
+        /// O espelho padrão imprime a escala ATUAL em todos os dias, inclusive nos de antes
+        /// de uma troca de escala; só a jornada conferida corrige a que já está no banco.
+        /// </summary>
+        public bool JornadaConfirmada { get; private set; }
+
+        /// <summary>Marca a jornada como conferida, trocando-a pela da escala quando informada.</summary>
+        public void ConfirmarJornada(IEnumerable<TimeOnly>? jornadaDaEscala = null)
+        {
+            if (jornadaDaEscala is not null)
+                _jornadaPrevista = Horas.OrdenarJornada(jornadaDaEscala.ToList());
+            JornadaConfirmada = true;
+        }
+
         public List<TimeOnly> Batidas { get; init; } = new();
 
         // ---- Ajuste manual ----

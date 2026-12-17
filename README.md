@@ -77,10 +77,16 @@ O *Importar PDF local* nunca sobrescreve, porque o arquivo pode ser um espelho a
 
 ### Mudança de jornada
 
-O NatCorp imprime a jornada **atual** em todos os dias do PDF, inclusive nos anteriores à
-mudança. O app guarda cada dia com a jornada da **primeira** importação e nunca a troca
-depois, nem quando a importação atualiza as batidas. Por isso, depois de *Apagar dados
-importados*, importe primeiro um PDF emitido antes da mudança e só depois o mais recente.
+O espelho padrão do NatCorp imprime a jornada **atual** em todos os dias, inclusive nos
+anteriores à mudança. Por isso o *Baixar do NatCorp* também baixa, na mesma sessão, o
+**Espelho Detalhado**, que traz o código da escala de cada dia (ex.: `3051` até 15/12 e
+`3067` a partir de 16/12). Os dias de uma escala anterior recebem os horários dela, lidos da
+caixa *Escala* do cabeçalho, e a jornada certa substitui a que estava salva. Isso acontece
+mesmo com a opção de atualizar dias desligada. Se o detalhado não sair, a importação segue
+normalmente e mantém a jornada já salva.
+
+O *Importar PDF local* não tem o detalhado: cada dia fica com a jornada da **primeira**
+importação, e a importação nunca a troca depois. Para corrigir, use *Baixar do NatCorp*.
 
 ## Instalação
 
@@ -159,6 +165,7 @@ O código fica em `ContaPonto/`:
 | `MainWindow.xaml(.cs)` | tela principal, importação, edição de batidas, cards de resumo |
 | `JanelaConfiguracao.xaml(.cs)` | tela de credenciais do NatCorp |
 | `Espelhopontoparser.cs` | lê o PDF pelas coordenadas das palavras e remonta as linhas da tabela |
+| `Escalaparser.cs` | lê a escala de cada dia no Espelho Detalhado e acerta a jornada dos dias de escala anterior |
 | `Calculadorahoras.cs` | saldo por dia, tolerância, sugestão de hora de saída |
 | `Horas.cs` | utilitários de minutos, formatação e ordenação da jornada |
 | `Diaponto.cs` / `Espelhoponto.cs` | modelos de um dia e do espelho |

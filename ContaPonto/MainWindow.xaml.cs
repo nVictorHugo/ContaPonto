@@ -97,13 +97,30 @@ namespace ContaPonto
 
         // ------------------------------------------------------------- NatCorp RH
 
-        /// <summary>Baixa o espelho de ponto padrão do NatCorp e importa no app.</summary>
+        /// <summary>
+        /// Baixa o espelho de ponto padrão do NatCorp e importa no app. Na mesma sessão baixa
+        /// também o Espelho Detalhado, que diz a escala de cada dia: com ele a jornada dos
+        /// dias de antes de uma troca de escala fica certa (o padrão imprime a atual em todos).
+        /// </summary>
         private async void BaixarNatCorp_Executed(object sender, ExecutedRoutedEventArgs e)
         {
-            var pdf = await BaixarPdfDoNatCorpAsync(null, "espelho-ponto", BtnNatCorp, TxtBtnNatCorp, "Baixar do NatCorp");
-            if (pdf is not null)
-                await CarregarAsync(pdf, Configuracao.Carregar().Importacao.SobrescreverNatCorp);
+            var pdfs = await BaixarPdfsDoNatCorpAsync(
+                new[]
+                {
+                    new RelatorioNatCorp(null, "espelho-ponto"),
+                    new RelatorioNatCorp("Detalhad", "espelho-detalhado", Opcional: true)
+                },
+                BtnNatCorp, TxtBtnNatCorp, "Baixar do NatCorp");
+            if (pdfs?[0] is string pdf)
+                await CarregarAsync(pdf, Configuracao.Carregar().Importacao.SobrescreverNatCorp, pdfs[1]);
         }
+
+        /// <summary>
+        /// Um relatório a gerar na tela do espelho. <paramref name="TextoTipo"/> escolhe o
+        /// "Tipo Relatório" pelo texto da opção (null = padrão da tela). Se um relatório
+        /// opcional falhar, os outros seguem e ele volta null.
+        /// </summary>
+        private sealed record RelatorioNatCorp(string? TextoTipo, string PrefixoArquivo, bool Opcional = false);
 
         /// <summary>
         /// Baixa o "Espelho Detalhado" do NatCorp e abre o PDF. Ele só serve para consulta:
@@ -111,9 +128,9 @@ namespace ContaPonto
         /// </summary>
         private async void BaixarEspelhoDetalhado_Executed(object sender, ExecutedRoutedEventArgs e)
         {
-            var pdf = await BaixarPdfDoNatCorpAsync("Detalhad", "espelho-detalhado", BtnDetalhado, TxtBtnDetalhado,
-                "Espelho detalhado");
-            if (pdf is null) return;
+            var pdfs = await BaixarPdfsDoNatCorpAsync(new[] { new RelatorioNatCorp("Detalhad", "espelho-detalhado") },
+                BtnDetalhado, TxtBtnDetalhado, "Espelho detalhado");
+            if (pdfs?[0] is not string pdf) return;
 
             Avisos.MessageQueue?.Enqueue("Espelho detalhado salvo em Documentos\\ContaPonto.");
             try
@@ -128,12 +145,12 @@ namespace ContaPonto
         }
 
         /// <summary>
-        /// Entra no NatCorp, gera o relatório do espelho e salva o PDF em Documentos\ContaPonto.
-        /// <paramref name="textoTipoRelatorio"/> escolhe o "Tipo Relatório" pelo texto da opção
-        /// (ex.: "Detalhad"); null deixa o tipo padrão da tela. Mostra o progresso no botão
-        /// informado. Devolve o caminho do PDF, ou null se falhou (o erro já foi mostrado).
+        /// Entra no NatCorp, gera os relatórios pedidos (na ordem, na mesma sessão) e salva os
+        /// PDFs em Documentos\ContaPonto. Mostra o progresso no botão informado. Devolve o
+        /// caminho de cada PDF (null para um opcional que falhou), ou null se o download
+        /// falhou (o erro já foi mostrado).
         /// </summary>
-        private async Task<string?> BaixarPdfDoNatCorpAsync(string? textoTipoRelatorio, string prefixoArquivo,
+        private async Task<string?[]?> BaixarPdfsDoNatCorpAsync(IReadOnlyList<RelatorioNatCorp> relatorios,
             System.Windows.Controls.Button botao, System.Windows.Controls.TextBlock rotulo, string textoBotao)
         {
             if (_baixandoNatCorp) return null;
@@ -206,9 +223,23 @@ namespace ContaPonto
                                    ex.Message.Split('\n')[0]);
                 }
 
-                var pdf = await NavegarAteOPdfAsync(nav, textoTipoRelatorio, prefixoArquivo);
-                RegistrarEtapa("PDF salvo em " + pdf);
-                return pdf;
+                var (ctx, frame) = await AbrirTelaDoEspelhoAsync(nav);
+                var pdfs = new string?[relatorios.Count];
+                for (var i = 0; i < relatorios.Count; i++)
+                {
+                    var r = relatorios[i];
+                    try
+                    {
+                        pdfs[i] = await GerarRelatorioAsync(ctx, frame, r.TextoTipo, r.PrefixoArquivo);
+                        RegistrarEtapa("PDF salvo em " + pdfs[i]);
+                    }
+                    catch (Exception ex) when (r.Opcional)
+                    {
+                        RegistrarEtapa($"Relatório opcional \"{r.PrefixoArquivo}\" não saiu (seguindo sem ele): " +
+                                       ex.Message.Split('\n')[0]);
+                    }
+                }
+                return pdfs;
             }
             catch (Exception ex)
             {
@@ -333,16 +364,16 @@ namespace ContaPonto
         }
 
         /// <summary>
-        /// Passos dentro do RH, depois do login, até baixar o PDF do espelho.
+        /// Passos dentro do RH, depois do login, até a tela do espelho pronta para gerar
+        /// relatórios (ver <see cref="GerarRelatorioAsync"/>). Devolve o contexto do navegador
+        /// e o frame do relatório.
         ///
         /// Na primeira vez faça o login normalmente — a sessão fica salva (criptografada
         /// com DPAPI) e nas próximas execuções o RH já abre logado, indo direto nos cliques.
         ///
-        /// Fluxo: menu "Frequência" → tile "Espelho de Ponto" → "Listar Relatório"
-        /// (habilita o botão de gerar) → "Gerar Relatório" (dispara o PDF).
+        /// Fluxo: menu "Frequência" → tile "Espelho de Ponto" → data final = hoje.
         /// </summary>
-        private static async Task<string> NavegarAteOPdfAsync(NavegadorPlaywright nav,
-            string? textoTipoRelatorio, string prefixoArquivo)
+        private static async Task<(IBrowserContext Ctx, IFrame Frame)> AbrirTelaDoEspelhoAsync(NavegadorPlaywright nav)
         {
             //Login
 
@@ -403,12 +434,27 @@ namespace ContaPonto
                     }
                 }", hoje);
             await AssentarAsync(pagina, 10_000);
+            return (ctx, frame);
+        }
+
+        /// <summary>
+        /// Gera um relatório na tela do espelho já aberta e salva o PDF em Documentos\ContaPonto.
+        /// Pode ser chamado várias vezes na mesma tela, um relatório depois do outro.
+        ///
+        /// Fluxo: tipo do relatório → "Listar Relatório" (habilita o botão de gerar) →
+        /// "Gerar Relatório" (abre o PDF numa aba, de onde lemos os bytes).
+        /// </summary>
+        private static async Task<string> GerarRelatorioAsync(IBrowserContext ctx, IFrame frame,
+            string? textoTipoRelatorio, string prefixoArquivo)
+        {
+            var pagina = frame.Page;
 
             // 3.2) Tipo de relatório (select #P45_TIPO_RELATORIO: Espelho Abonado, Folha de
             //      Ponto, Horas Contratual, Espelho Detalhado...). Escolhe pela parte do texto da
             //      opção, não pelo código, para sobreviver a mudanças de código no portal.
-            //      Sem tipo pedido, fica o padrão da tela: como o login começa por :LOGOUT:,
-            //      cada download abre uma sessão nova e o padrão volta sozinho.
+            //      Sem tipo pedido, fica o que estiver na tela: o padrão, numa sessão nova
+            //      (o login começa por :LOGOUT:). Por isso, numa mesma sessão, o relatório
+            //      padrão vem antes dos que trocam o tipo.
             if (textoTipoRelatorio is not null)
             {
                 RegistrarEtapa($"Escolhendo o tipo de relatório \"{textoTipoRelatorio}…\"");
@@ -563,8 +609,10 @@ namespace ContaPonto
         /// Lê o PDF, grava no banco e recarrega tudo. Dias novos sempre entram; os já
         /// salvos só recebem batidas e feriado do PDF quando <paramref name="sobrescreverExistentes"/>
         /// (jornada registrada e ajustes manuais ficam). Ver <see cref="BancoDados.Salvar"/>.
+        /// Com o <paramref name="pdfDetalhado"/>, a jornada de cada dia é conferida com a
+        /// escala do dia (<see cref="EscalaParser"/>) e corrige a gravada.
         /// </summary>
-        private async Task CarregarAsync(string caminho, bool sobrescreverExistentes)
+        private async Task CarregarAsync(string caminho, bool sobrescreverExistentes, string? pdfDetalhado = null)
         {
             try
             {
@@ -574,6 +622,22 @@ namespace ContaPonto
                 _espelho = await Task.Run(() =>
                 {
                     var importado = EspelhoPontoParser.Ler(caminho);
+                    if (pdfDetalhado is not null)
+                    {
+                        try
+                        {
+                            var codigos = EscalaParser.LerCodigosPorDia(pdfDetalhado);
+                            var escalas = EscalaParser.LerEscalas(caminho, pdfDetalhado);
+                            int trocados = EscalaParser.Aplicar(importado, codigos, escalas);
+                            RegistrarEtapa($"Escalas por dia: {codigos.Count} dias lidos do detalhado, " +
+                                           $"{trocados} com escala anterior à atual");
+                        }
+                        catch (Exception ex)
+                        {
+                            // Sem as escalas, importa como antes (jornada gravada fica).
+                            RegistrarEtapa("Não deu para ler as escalas do Espelho Detalhado: " + ex.Message);
+                        }
+                    }
                     resultado = _banco.Salvar(importado, sobrescreverExistentes);
                     return _banco.CarregarTudo();
                 });
@@ -600,10 +664,16 @@ namespace ContaPonto
         private static string DescreverImportacao(ResultadoImportacao r, bool sobrescrever)
         {
             var novos = r.Novos == 1 ? "1 dia novo" : $"{r.Novos} dias novos";
+            var jornadas = r.JornadasCorrigidas switch
+            {
+                0 => "",
+                1 => " Jornada corrigida em 1 dia pela escala do dia.",
+                _ => $" Jornada corrigida em {r.JornadasCorrigidas} dias pela escala do dia."
+            };
             if (!sobrescrever)
-                return $"Importado: {novos}. Dias já salvos foram mantidos.";
+                return $"Importado: {novos}. Dias já salvos foram mantidos.{jornadas}";
             var atualizados = r.Atualizados == 1 ? "1 dia atualizado" : $"{r.Atualizados} dias atualizados";
-            return $"Importado: {novos}, {atualizados}.";
+            return $"Importado: {novos}, {atualizados}.{jornadas}";
         }
 
         private void AtualizarCabecalho(string arquivo)

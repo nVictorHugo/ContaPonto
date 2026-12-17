@@ -9,7 +9,7 @@
     <ApplicationIcon>Assets\ContaPonto.ico</ApplicationIcon>
     <!-- Mudar a versão e subir para o main dispara a release com atualização automática
          (.github/workflows/release.yml). Use SemVer: 1.2.0, 1.2.1... -->
-    <Version>1.4.1</Version>
+    <Version>1.4.2</Version>
     <!-- Main próprio (Program.cs): o Velopack precisa rodar antes do WPF. -->
     <StartupObject>ContaPonto.Program</StartupObject>
     <!-- ExemploMemoria/ é uma cópia didática do projeto; não compilar junto. -->

@@ -8,8 +8,11 @@ using Microsoft.Data.Sqlite;
 
 namespace ContaPonto.Services
 {
-    /// <summary>Quantos dias uma importação inseriu e quantos já existentes ela atualizou.</summary>
-    public record ResultadoImportacao(int Novos, int Atualizados);
+    /// <summary>
+    /// Quantos dias uma importação inseriu, quantos já existentes ela atualizou e em
+    /// quantos já salvos ela corrigiu a jornada pela escala do Espelho Detalhado.
+    /// </summary>
+    public record ResultadoImportacao(int Novos, int Atualizados, int JornadasCorrigidas = 0);
 
     /// <summary>
     /// Guarda os dias de ponto num SQLite local para que os ajustes manuais e os dias
@@ -20,7 +23,9 @@ namespace ContaPonto.Services
     /// para sobrescrever, e mesmo assim só batidas e feriado: a jornada prevista fica como
     /// foi gravada na primeira importação (o NatCorp imprime a jornada ATUAL em todos os
     /// dias do PDF, o que apagaria o histórico de uma mudança de jornada) e o ajuste manual
-    /// é preservado. Para começar do zero, use <see cref="Limpar"/>.
+    /// é preservado. A exceção é a jornada conferida com o Espelho Detalhado
+    /// (<see cref="DiaPonto.JornadaConfirmada"/>): essa sempre substitui a gravada.
+    /// Para começar do zero, use <see cref="Limpar"/>.
     /// </summary>
     public sealed class BancoDados
     {
@@ -93,7 +98,15 @@ namespace ContaPonto.Services
                 UPDATE dias SET feriado = @feriado, batidas_pdf = @pdf
                 WHERE data = @data AND (feriado <> @feriado OR batidas_pdf <> @pdf);";
 
-            int novos = 0, atualizados = 0;
+            // A jornada conferida com a escala do dia (Espelho Detalhado) é a certa: corrige
+            // a gravada mesmo sem "sobrescrever" (esse vale para batidas e feriado).
+            using var corrigirJornada = conexao.CreateCommand();
+            corrigirJornada.Transaction = transacao;
+            corrigirJornada.CommandText = @"
+                UPDATE dias SET jornada_prevista = @prevista
+                WHERE data = @data AND jornada_prevista <> @prevista;";
+
+            int novos = 0, atualizados = 0, jornadas = 0;
             foreach (var dia in espelho.Dias)
             {
                 inserir.Parameters.Clear();
@@ -113,11 +126,19 @@ namespace ContaPonto.Services
                     atualizar.Parameters.AddWithValue("@pdf", Csv(dia.Batidas));
                     atualizados += atualizar.ExecuteNonQuery();
                 }
+
+                if (inserido == 0 && dia.JornadaConfirmada)
+                {
+                    corrigirJornada.Parameters.Clear();
+                    corrigirJornada.Parameters.AddWithValue("@data", Chave(dia.Data));
+                    corrigirJornada.Parameters.AddWithValue("@prevista", Csv(dia.JornadaPrevista));
+                    jornadas += corrigirJornada.ExecuteNonQuery();
+                }
             }
 
             GravarMeta(conexao, transacao, espelho);
             transacao.Commit();
-            return new ResultadoImportacao(novos, atualizados);
+            return new ResultadoImportacao(novos, atualizados, jornadas);
         }
 
         /// <summary>Grava/atualiza o ajuste manual de um dia (NULL desfaz o ajuste).</summary>

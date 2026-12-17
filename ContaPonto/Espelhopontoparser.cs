@@ -16,7 +16,7 @@ namespace ContaPonto.Services
     /// </summary>
     public static class EspelhoPontoParser
     {
-        private static readonly Regex RxData = new(@"\d{2}/\d{2}/\d{4}");
+        internal static readonly Regex RxData = new(@"\d{2}/\d{2}/\d{4}");
         private static readonly Regex RxHora = new(@"(?<![\d:])\d{2}:\d{2}(?![\d:])");
         private static readonly Regex RxSaldo = new(@"^[+-]?\d{1,4}:\d{2}$");
         private static readonly CultureInfo PtBr = new("pt-BR");
@@ -191,7 +191,7 @@ namespace ContaPonto.Services
             palavras.FirstOrDefault(w => w.Text.Equals(texto, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Agrupa as palavras em linhas, de cima para baixo.</summary>
-        private static List<List<Word>> AgruparLinhas(List<Word> palavras)
+        internal static List<List<Word>> AgruparLinhas(List<Word> palavras)
         {
             var linhas = new List<List<Word>>();
             foreach (var w in palavras.OrderByDescending(CentroY))
@@ -220,7 +220,7 @@ namespace ContaPonto.Services
                 .OrderBy(w => w.BoundingBox.Left);
         }
 
-        private static bool TentarData(string texto, out DateOnly data) =>
+        internal static bool TentarData(string texto, out DateOnly data) =>
             DateOnly.TryParseExact(RxData.Match(texto).Value, "dd/MM/yyyy",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out data);
     }
