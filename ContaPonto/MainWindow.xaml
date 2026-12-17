@@ -82,7 +82,10 @@
         </Style>
     </Window.Resources>
 
-    <materialDesign:DialogHost x:Name="DialogoAtalhos" CloseOnClickAway="True">
+    <!-- Sem transição: o app desenha por software (Program.cs) e a animação de abrir
+         redesenharia a janela inteira a cada quadro, o que trava. Abre na hora. -->
+    <materialDesign:DialogHost x:Name="DialogoAtalhos" CloseOnClickAway="True"
+                               materialDesign:TransitionAssist.DisableTransitions="True">
 
         <!-- Janela de atalhos (F1) -->
         <materialDesign:DialogHost.DialogContent>
