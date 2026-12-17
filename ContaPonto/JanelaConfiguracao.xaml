@@ -1,36 +1,67 @@
 <Window x:Class="ContaPonto.JanelaConfiguracao"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Configurações do NatCorp" Icon="pack://application:,,,/Assets/ContaPonto.ico" Width="440"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="Configurações" Icon="pack://application:,,,/Assets/ContaPonto.ico" Width="480"
         SizeToContent="Height" WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" ShowInTaskbar="False"
-        Background="#F5F6F8" FontFamily="Segoe UI" FontSize="13">
+        Style="{StaticResource MaterialDesignWindow}"
+        Background="{DynamicResource MaterialDesign.Brush.Background}"
+        TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+        FontFamily="{materialDesign:MaterialDesignFont}" FontSize="13">
 
-    <StackPanel Margin="20">
-        <TextBlock Text="Dados de acesso ao NatCorp RH" FontSize="16" FontWeight="SemiBold"/>
-        <TextBlock Foreground="#6B7280" TextWrapping="Wrap" Margin="0,4,0,16"
-                   Text="Usados no botão “Importar PDF do NatCorp”. Ficam salvos no seu usuário do Windows — você não precisa editar arquivo nenhum."/>
+    <StackPanel Margin="24,20">
 
-        <TextBlock Text="Empresa (código)"/>
-        <TextBox x:Name="TxtEmpresa" Padding="6,4" Margin="0,2,0,0"/>
+        <!-- Acesso ao NatCorp -->
+        <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="ShieldAccountOutline" Width="22" Height="22" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}"/>
+            <TextBlock Text="Acesso ao NatCorp RH" Margin="10,0,0,0" VerticalAlignment="Center"
+                       Style="{StaticResource MaterialDesignTitleMediumTextBlock}"/>
+        </StackPanel>
+        <TextBlock Foreground="{StaticResource Suave}" TextWrapping="Wrap" Margin="0,4,0,12"
+                   Text="Usados no “Baixar do NatCorp”. Ficam salvos só no seu usuário do Windows."/>
 
-        <TextBlock Text="Matrícula" Margin="0,12,0,0"/>
-        <TextBox x:Name="TxtMatricula" Padding="6,4" Margin="0,2,0,0"/>
+        <TextBox x:Name="TxtUrl" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 materialDesign:HintAssist.Hint="Endereço de login do portal (URL)"
+                 materialDesign:HintAssist.HelperText="Cole aqui o link da tela de login do NatCorp"
+                 TextWrapping="Wrap" Margin="0,4,0,30"/>
 
-        <TextBlock Text="Senha" Margin="0,12,0,0"/>
-        <PasswordBox x:Name="PwdSenha" Padding="6,4" Margin="0,2,0,0"/>
+        <TextBox x:Name="TxtEmpresa" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 materialDesign:HintAssist.Hint="Empresa (código)" Margin="0,0,0,12"/>
 
-        <Expander Header="Avançado" Margin="0,16,0,0">
-            <StackPanel Margin="0,8,0,0">
-                <TextBlock Text="URL de login"/>
-                <TextBox x:Name="TxtUrl" Padding="6,4" Margin="0,2,0,0" TextWrapping="Wrap"/>
+        <TextBox x:Name="TxtMatricula" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 materialDesign:HintAssist.Hint="Matrícula" Margin="0,0,0,12"/>
+
+        <PasswordBox x:Name="PwdSenha" Style="{StaticResource MaterialDesignOutlinedRevealPasswordBox}"
+                     materialDesign:HintAssist.Hint="Senha"/>
+
+        <Separator Margin="0,20,0,16"/>
+
+        <!-- Importação -->
+        <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="DatabaseSyncOutline" Width="22" Height="22" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}"/>
+            <TextBlock Text="Importação" Margin="10,0,0,0" VerticalAlignment="Center"
+                       Style="{StaticResource MaterialDesignTitleMediumTextBlock}"/>
+        </StackPanel>
+
+        <DockPanel Margin="0,12,0,0">
+            <ToggleButton x:Name="ChkSobrescrever" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,2,0,0"
+                          Style="{StaticResource MaterialDesignSwitchToggleButton}"/>
+            <StackPanel>
+                <TextBlock Text="Baixar do NatCorp atualiza os dias já importados" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Foreground="{StaticResource Suave}" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Text="Ligado: batidas e feriados dos dias já salvos são trocados pelos do NatCorp. A jornada registrada de cada dia e as suas correções manuais são mantidas. Desligado: só entram os dias que ainda não existem. O “Importar PDF local” nunca sobrescreve."/>
             </StackPanel>
-        </Expander>
+        </DockPanel>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="Cancelar" Click="Cancelar_Click" Padding="16,6" MinWidth="90" IsCancel="True"/>
-            <Button Content="Salvar" Click="Salvar_Click" Padding="16,6" MinWidth="90" Margin="8,0,0,0"
-                    FontWeight="SemiBold" Background="#1565C0" Foreground="White" IsDefault="True"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+            <Button Content="Cancelar" Click="Cancelar_Click" IsCancel="True"
+                    Style="{StaticResource MaterialDesignFlatButton}"/>
+            <Button Content="Salvar" Click="Salvar_Click" IsDefault="True" Margin="8,0,0,0"
+                    Style="{StaticResource MaterialDesignRaisedButton}"
+                    materialDesign:ButtonAssist.CornerRadius="18"/>
         </StackPanel>
     </StackPanel>
 </Window>

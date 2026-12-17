@@ -6,10 +6,11 @@ a hora de saída para zerar o dia ou o saldo.
 
 ## O que faz
 
-- **Importa o espelho de ponto do NatCorp.** O botão *Importar PDF do NatCorp* abre o
+- **Baixa o espelho de ponto do NatCorp.** O botão *Baixar do NatCorp* (F5) abre o
   portal no Microsoft Edge, faz login com a matrícula e a senha configuradas, baixa o PDF
   e já calcula. Se o login automático não der certo, dá para logar à mão na janela aberta.
-  O botão *Abrir PDF...* carrega um espelho que você já tenha salvo.
+- **Importa um PDF local.** O botão *Importar PDF local* (Ctrl+O) carrega um espelho que
+  você já tenha salvo. Também dá para arrastar o PDF para a janela.
 - **Calcula o saldo de cada dia:** horas previstas (pela jornada do PDF), horas
   trabalhadas (pelas batidas) e a diferença entre as duas.
 - **Aplica tolerância diária.** Por padrão, uma variação de até 10 min no dia, para mais
@@ -19,11 +20,36 @@ a hora de saída para zerar o dia ou o saldo.
   - Passe o mouse na coluna *Previsto* para ver a hora de sair e fechar **o dia** zerado.
     A conta já inclui o almoço previsto que ainda falta e mostra a faixa da tolerância.
   - O card *Sair às* mostra a hora de sair hoje para zerar **o saldo final** do período.
-- **Permite corrigir batidas.** Se o sistema web estiver desatualizado, clique duas vezes
-  na coluna *Batidas* e digite os horários (ex.: `08:00 12:00 13:00 17:00`). Deixe em
-  branco para voltar ao que veio do PDF. Dias ajustados à mão ficam marcados.
+- **Permite corrigir batidas.** Se o sistema web estiver desatualizado, selecione o dia e
+  pressione F2 (ou clique duas vezes na coluna *Batidas*) e digite os horários (ex.:
+  `08:00 12:00 13:00 17:00`). Deixe em branco para voltar ao que veio do PDF. Dias
+  ajustados à mão ficam marcados.
 - **Guarda o histórico** num SQLite local, para que os ajustes e os dias já importados
   sobrevivam entre sessões e entre novas importações.
+
+### Atalhos do teclado
+
+| Atalho | Ação |
+|---|---|
+| F5 ou Ctrl+D | Baixar do NatCorp |
+| Ctrl+O | Importar PDF local |
+| Ctrl+H | Ir para hoje |
+| F2 | Corrigir as batidas do dia selecionado (Enter salva, Esc cancela) |
+| Ctrl+T | Ligar/desligar a tolerância |
+| Ctrl+Shift+F | Ligar/desligar a folga no fim de semana |
+| Ctrl+, | Configurações |
+| Ctrl+Shift+Delete | Apagar dados importados |
+| F1 | Mostrar os atalhos |
+
+### Importação e dias já salvos
+
+Em **Configurações → Importação**, a opção *Baixar do NatCorp atualiza os dias já
+importados* vem ligada. Com ela, cada download do NatCorp troca as batidas e os feriados
+dos dias já salvos pelos mais recentes. Assim, um dia importado pela manhã (ainda sem
+todas as batidas) é completado no download seguinte. A jornada registrada de cada dia e as
+correções manuais são mantidas. Desligada, só entram os dias que ainda não existem.
+
+O *Importar PDF local* nunca sobrescreve, porque o arquivo pode ser um espelho antigo.
 
 ## Regras de cálculo
 
@@ -34,7 +60,7 @@ a hora de saída para zerar o dia ou o saldo.
 | Número ímpar de batidas | *Batidas incompletas*: fica fora do saldo (verifique com o RH) |
 | Dia da emissão do espelho | *Em andamento*: ainda não entra no saldo |
 | Feriado (marcado no PDF) | folga: previsto 0. Se trabalhou, tudo conta como extra |
-| Sábado e domingo | folga, se a opção *Sábados e domingos são folga* estiver marcada |
+| Sábado e domingo | folga, se a opção *Fim de semana é folga* estiver ligada |
 | Antes da admissão / depois da emissão | ignorado |
 
 - **Previsto** é a soma dos períodos da jornada do PDF. Exemplo: `08:00 12:00 13:24 17:48`
@@ -47,9 +73,9 @@ a hora de saída para zerar o dia ou o saldo.
 ### Mudança de jornada
 
 O NatCorp imprime a jornada **atual** em todos os dias do PDF, inclusive nos anteriores à
-mudança. O app guarda cada dia com a jornada da **primeira** importação e nunca sobrescreve
-dias que já estão no banco. Por isso, depois de *Limpar banco*, importe primeiro um PDF
-emitido antes da mudança e só depois o mais recente.
+mudança. O app guarda cada dia com a jornada da **primeira** importação e nunca a troca
+depois, nem quando a importação atualiza as batidas. Por isso, depois de *Apagar dados
+importados*, importe primeiro um PDF emitido antes da mudança e só depois o mais recente.
 
 ## Instalação
 
@@ -115,8 +141,9 @@ dotnet run --project ContaPonto
 
 Dependências: [PdfPig](https://github.com/UglyToad/PdfPig) (leitura do PDF),
 [Microsoft.Playwright](https://playwright.dev/dotnet/) (automação do portal),
-Microsoft.Data.Sqlite (banco local) e [Velopack](https://velopack.io) (instalador e
-atualização automática).
+Microsoft.Data.Sqlite (banco local), [Velopack](https://velopack.io) (instalador e
+atualização automática) e [MaterialDesignInXamlToolkit](https://github.com/MaterialDesignInXAML/MaterialDesignInXamlToolkit)
+(visual Material Design 3).
 
 ### Estrutura
 
@@ -133,6 +160,7 @@ O código fica em `ContaPonto/`:
 | `Bancodados.cs` | persistência em SQLite (dias, ajustes manuais, cabeçalho) |
 | `Navegadorplaywright.cs` | wrapper do Playwright: navegação, download, sessão salva |
 | `Configuracao.cs` | leitura e gravação das credenciais |
+| `Comandos.cs` | ações do app e seus atalhos de teclado |
 | `Program.cs` | ponto de entrada: inicializa o Velopack antes do WPF |
 | `Atualizador.cs` | procura versão nova, pergunta e aplica a atualização |
 | `Instalador/gerar-instalador.ps1` | compila e empacota com o Velopack (usado pelo CI) |

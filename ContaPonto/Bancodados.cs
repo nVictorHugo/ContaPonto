@@ -8,14 +8,19 @@ using Microsoft.Data.Sqlite;
 
 namespace ContaPonto.Services
 {
+    /// <summary>Quantos dias uma importação inseriu e quantos já existentes ela atualizou.</summary>
+    public record ResultadoImportacao(int Novos, int Atualizados);
+
     /// <summary>
     /// Guarda os dias de ponto num SQLite local para que os ajustes manuais e os dias
     /// já importados sobrevivam entre sessões e entre novas importações.
     ///
-    /// Regra de importação: cada dia é identificado pela data. Ao importar um PDF novo,
-    /// <see cref="SalvarNovos"/> só insere dias que ainda não existem no banco — dias já
-    /// salvos (com ou sem ajuste manual) NÃO são tocados. Para começar do zero, use
-    /// <see cref="Limpar"/>.
+    /// Regra de importação (<see cref="Salvar"/>): cada dia é identificado pela data.
+    /// Dias novos são sempre inseridos. Dias já salvos só mudam quando a importação pede
+    /// para sobrescrever, e mesmo assim só batidas e feriado: a jornada prevista fica como
+    /// foi gravada na primeira importação (o NatCorp imprime a jornada ATUAL em todos os
+    /// dias do PDF, o que apagaria o histórico de uma mudança de jornada) e o ajuste manual
+    /// é preservado. Para começar do zero, use <see cref="Limpar"/>.
     /// </summary>
     public sealed class BancoDados
     {
@@ -64,46 +69,55 @@ namespace ContaPonto.Services
         // ------------------------------------------------------------ importação
 
         /// <summary>
-        /// Insere no banco apenas os dias ainda inexistentes (INSERT OR IGNORE pela data)
-        /// e atualiza os dados de cabeçalho (nome, período, saldo anterior...).
-        /// Dias já salvos ficam intactos, preservando ajustes manuais.
-        /// Retorna quantos dias novos foram inseridos.
+        /// Grava os dias do espelho e atualiza o cabeçalho (nome, período, saldo anterior...).
+        /// Dias novos são inseridos. Com <paramref name="sobrescreverExistentes"/>, os dias
+        /// já salvos recebem as batidas e o feriado do PDF (jornada e ajuste manual ficam);
+        /// sem ele, ficam intactos.
         /// </summary>
-        public int SalvarNovos(EspelhoPonto espelho)
+        public ResultadoImportacao Salvar(EspelhoPonto espelho, bool sobrescreverExistentes)
         {
             using var conexao = Abrir();
             using var transacao = conexao.BeginTransaction();
 
-            int inseridos;
-            using (var cmd = conexao.CreateCommand())
+            using var inserir = conexao.CreateCommand();
+            inserir.Transaction = transacao;
+            inserir.CommandText = @"
+                INSERT OR IGNORE INTO dias
+                    (data, dia_semana, feriado, jornada_prevista, batidas_pdf, batidas_manual)
+                VALUES (@data, @dia, @feriado, @prevista, @pdf, NULL);";
+
+            // Só conta como atualizado o dia em que algo de fato mudou.
+            using var atualizar = conexao.CreateCommand();
+            atualizar.Transaction = transacao;
+            atualizar.CommandText = @"
+                UPDATE dias SET feriado = @feriado, batidas_pdf = @pdf
+                WHERE data = @data AND (feriado <> @feriado OR batidas_pdf <> @pdf);";
+
+            int novos = 0, atualizados = 0;
+            foreach (var dia in espelho.Dias)
             {
-                cmd.Transaction = transacao;
-                cmd.CommandText = @"
-                    INSERT OR IGNORE INTO dias
-                        (data, dia_semana, feriado, jornada_prevista, batidas_pdf, batidas_manual)
-                    VALUES (@data, @dia, @feriado, @prevista, @pdf, NULL);";
+                inserir.Parameters.Clear();
+                inserir.Parameters.AddWithValue("@data", Chave(dia.Data));
+                inserir.Parameters.AddWithValue("@dia", dia.DiaSemana);
+                inserir.Parameters.AddWithValue("@feriado", dia.Feriado ? 1 : 0);
+                inserir.Parameters.AddWithValue("@prevista", Csv(dia.JornadaPrevista));
+                inserir.Parameters.AddWithValue("@pdf", Csv(dia.Batidas));
+                int inserido = inserir.ExecuteNonQuery();
+                novos += inserido;
 
-                var pData = cmd.CreateParameter(); pData.ParameterName = "@data"; cmd.Parameters.Add(pData);
-                var pDia = cmd.CreateParameter(); pDia.ParameterName = "@dia"; cmd.Parameters.Add(pDia);
-                var pFer = cmd.CreateParameter(); pFer.ParameterName = "@feriado"; cmd.Parameters.Add(pFer);
-                var pPrev = cmd.CreateParameter(); pPrev.ParameterName = "@prevista"; cmd.Parameters.Add(pPrev);
-                var pPdf = cmd.CreateParameter(); pPdf.ParameterName = "@pdf"; cmd.Parameters.Add(pPdf);
-
-                inseridos = 0;
-                foreach (var dia in espelho.Dias)
+                if (inserido == 0 && sobrescreverExistentes)
                 {
-                    pData.Value = Chave(dia.Data);
-                    pDia.Value = dia.DiaSemana;
-                    pFer.Value = dia.Feriado ? 1 : 0;
-                    pPrev.Value = Csv(dia.JornadaPrevista);
-                    pPdf.Value = Csv(dia.Batidas);
-                    inseridos += cmd.ExecuteNonQuery();
+                    atualizar.Parameters.Clear();
+                    atualizar.Parameters.AddWithValue("@data", Chave(dia.Data));
+                    atualizar.Parameters.AddWithValue("@feriado", dia.Feriado ? 1 : 0);
+                    atualizar.Parameters.AddWithValue("@pdf", Csv(dia.Batidas));
+                    atualizados += atualizar.ExecuteNonQuery();
                 }
             }
 
             GravarMeta(conexao, transacao, espelho);
             transacao.Commit();
-            return inseridos;
+            return new ResultadoImportacao(novos, atualizados);
         }
 
         /// <summary>Grava/atualiza o ajuste manual de um dia (NULL desfaz o ajuste).</summary>

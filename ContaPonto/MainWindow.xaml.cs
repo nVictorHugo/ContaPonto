@@ -20,9 +20,13 @@ namespace ContaPonto
         private EspelhoPonto? _espelho;
         private readonly BancoDados _banco = new();
 
+        /// <summary>true enquanto o download do NatCorp está em andamento (evita rodar duas vezes).</summary>
+        private bool _baixandoNatCorp;
+
         public MainWindow()
         {
             InitializeComponent();
+            ListaAtalhos.ItemsSource = Comandos.Todos.ToList();
             // Ao abrir, mostra o que já estiver salvo no banco (dias e ajustes manuais)
             // e depois procura uma versão nova do app no GitHub.
             Loaded += async (_, _) =>
@@ -52,48 +56,65 @@ namespace ContaPonto
             }
         }
 
-        // ------------------------------------------------------------- abrir PDF
+        // ------------------------------------------------------------- importar PDF local
 
-        private async void AbrirPdf_Click(object sender, RoutedEventArgs e)
+        private async void ImportarPdfLocal_Executed(object sender, ExecutedRoutedEventArgs e)
         {
             var dialogo = new OpenFileDialog
             {
-                Title = "Selecione o espelho de ponto",
-                Filter = "Arquivos PDF (*.pdf)|*.pdf"
+                Title = "Importar PDF do espelho de ponto",
+                Filter = "Arquivos PDF (*.pdf)|*.pdf",
+                InitialDirectory = PastaPdfs
             };
 
+            // PDF local só acrescenta dias novos: pode ser um espelho antigo, e não deve
+            // apagar batidas mais recentes que já estão salvas.
             if (dialogo.ShowDialog(this) == true)
-                await CarregarAsync(dialogo.FileName);
+                await CarregarAsync(dialogo.FileName, sobrescreverExistentes: false);
+        }
+
+        private static string PastaPdfs
+        {
+            get
+            {
+                var pasta = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ContaPonto");
+                return Directory.Exists(pasta) ? pasta : "";
+            }
         }
 
         // ------------------------------------------------------------- configurações
 
-        private void Configuracoes_Click(object sender, RoutedEventArgs e)
+        private void Configuracoes_Executed(object sender, ExecutedRoutedEventArgs e)
         {
             var janela = new JanelaConfiguracao(Configuracao.Carregar()) { Owner = this };
-            janela.ShowDialog();
-            // O próximo clique em "Importar PDF do NatCorp" já relê a configuração salva.
+            if (janela.ShowDialog() == true)
+                Avisos.MessageQueue?.Enqueue("Configurações salvas.");
+            // O próximo "Baixar do NatCorp" já relê a configuração salva.
         }
 
         // ------------------------------------------------------------- NatCorp RH
 
-        private async void AbrirNatCorp_Click(object sender, RoutedEventArgs e)
+        private async void BaixarNatCorp_Executed(object sender, ExecutedRoutedEventArgs e)
         {
+            if (_baixandoNatCorp) return;
+
             // O endereço do portal não fica no código: vem da tela de Configurações.
-            if (string.IsNullOrWhiteSpace(Configuracao.Carregar().NatCorp.Url))
+            var configuracao = Configuracao.Carregar();
+            if (string.IsNullOrWhiteSpace(configuracao.NatCorp.Url))
             {
                 MessageBox.Show(this,
-                    "Informe o endereço do NatCorp em Configurações antes de importar.",
+                    "Informe o endereço do NatCorp em Configurações (Ctrl+,) antes de baixar.",
                     "NatCorp RH", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
-            BtnNatCorp.IsEnabled = false;
+            DefinirBaixando(true);
             RegistrarEtapa("===== Importação do NatCorp iniciada =====");
             try
             {
-                // Credenciais e endereço vêm do appsettings.json (fora do código-fonte).
-                var cfg = Configuracao.Carregar().NatCorp;
+                // Credenciais e endereço vêm da configuração do usuário (fora do código-fonte).
+                var cfg = configuracao.NatCorp;
                 var url = cfg.Url;
 
                 var opcoes = new OpcoesNavegador
@@ -148,7 +169,7 @@ namespace ContaPonto
 
                 var pdf = await NavegarAteOPdfAsync(nav);
                 RegistrarEtapa("PDF salvo em " + pdf);
-                await CarregarAsync(pdf);
+                await CarregarAsync(pdf, configuracao.Importacao.SobrescreverNatCorp);
             }
             catch (Exception ex)
             {
@@ -160,8 +181,16 @@ namespace ContaPonto
             }
             finally
             {
-                BtnNatCorp.IsEnabled = true;
+                DefinirBaixando(false);
             }
+        }
+
+        /// <summary>Mostra no botão que o download está em andamento (anel de progresso e texto).</summary>
+        private void DefinirBaixando(bool baixando)
+        {
+            _baixandoNatCorp = baixando;
+            MaterialDesignThemes.Wpf.ButtonProgressAssist.SetIsIndicatorVisible(BtnNatCorp, baixando);
+            TxtBtnNatCorp.Text = baixando ? "Baixando do NatCorp…" : "Baixar do NatCorp";
         }
 
         // ---- Diagnóstico da importação: passo atual + log em arquivo ----
@@ -445,7 +474,7 @@ namespace ContaPonto
         {
             var caminho = ObterPdfArrastado(e);
             if (caminho != null)
-                await CarregarAsync(caminho);
+                await CarregarAsync(caminho, sobrescreverExistentes: false);
         }
 
         private static string? ObterPdfArrastado(DragEventArgs e)
@@ -456,25 +485,29 @@ namespace ContaPonto
                 string.Equals(Path.GetExtension(a), ".pdf", StringComparison.OrdinalIgnoreCase));
         }
 
-        private async Task CarregarAsync(string caminho)
+        /// <summary>
+        /// Lê o PDF, grava no banco e recarrega tudo. Dias novos sempre entram; os já
+        /// salvos só recebem batidas e feriado do PDF quando <paramref name="sobrescreverExistentes"/>
+        /// (jornada registrada e ajustes manuais ficam). Ver <see cref="BancoDados.Salvar"/>.
+        /// </summary>
+        private async Task CarregarAsync(string caminho, bool sobrescreverExistentes)
         {
             try
             {
                 Mouse.OverrideCursor = Cursors.Wait;
 
-                // Lê o PDF, salva no banco só os dias ainda inexistentes (dias já salvos,
-                // com ajustes manuais, ficam intactos) e recarrega o conjunto completo.
-                int novos = 0;
+                ResultadoImportacao? resultado = null;
                 _espelho = await Task.Run(() =>
                 {
                     var importado = EspelhoPontoParser.Ler(caminho);
-                    novos = _banco.SalvarNovos(importado);
+                    resultado = _banco.Salvar(importado, sobrescreverExistentes);
                     return _banco.CarregarTudo();
                 });
 
                 AtualizarCabecalho(Path.GetFileName(caminho));
-                LblArquivo.ToolTip =
-                    $"{caminho}\n{novos} dia(s) novo(s) adicionado(s); dias já salvos foram mantidos.";
+                var resumo = DescreverImportacao(resultado!, sobrescreverExistentes);
+                LblArquivo.ToolTip = $"{caminho}\n{resumo}";
+                Avisos.MessageQueue?.Enqueue(resumo);
 
                 PainelVazio.Visibility = Visibility.Collapsed;
                 Recalcular();
@@ -488,6 +521,15 @@ namespace ContaPonto
             {
                 Mouse.OverrideCursor = null;
             }
+        }
+
+        private static string DescreverImportacao(ResultadoImportacao r, bool sobrescrever)
+        {
+            var novos = r.Novos == 1 ? "1 dia novo" : $"{r.Novos} dias novos";
+            if (!sobrescrever)
+                return $"Importado: {novos}. Dias já salvos foram mantidos.";
+            var atualizados = r.Atualizados == 1 ? "1 dia atualizado" : $"{r.Atualizados} dias atualizados";
+            return $"Importado: {novos}, {atualizados}.";
         }
 
         private void AtualizarCabecalho(string arquivo)
@@ -530,13 +572,79 @@ namespace ContaPonto
             }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
-        // ------------------------------------------------------------- limpar banco
+        // ------------------------------------------------------------- atalhos da tabela e opções
 
-        private void LimparBanco_Click(object sender, RoutedEventArgs e)
+        private void IrParaHoje_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            var dia = DiaDeHoje();
+            if (dia is null) return;
+            GridDias.SelectedItem = dia;
+            GridDias.ScrollIntoView(dia);
+            GridDias.Focus();
+        }
+
+        /// <summary>F2: entra na edição das batidas do dia selecionado (ou de hoje, se nada estiver selecionado).</summary>
+        private void EditarBatidas_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            var dia = GridDias.SelectedItem as DiaPonto ?? DiaDeHoje();
+            if (dia is null) return;
+
+            GridDias.SelectedItem = dia;
+            GridDias.ScrollIntoView(dia, ColunaBatidas);
+            GridDias.Focus();
+            GridDias.CurrentCell = new System.Windows.Controls.DataGridCellInfo(dia, ColunaBatidas);
+            GridDias.BeginEdit();
+        }
+
+        /// <summary>
+        /// A tabela trata F2 sozinha (edita a célula atual, que pode ser outra coluna).
+        /// Aqui o F2 vai sempre para a coluna Batidas, exceto se já estiver digitando.
+        /// </summary>
+        private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.F2 || Keyboard.Modifiers != ModifierKeys.None) return;
+            if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
+
+            Comandos.EditarBatidas.Execute(null, this);
+            e.Handled = true;
+        }
+
+        /// <summary>O dia da emissão do espelho (o "hoje" do PDF) ou, na falta dele, a data de hoje.</summary>
+        private DiaPonto? DiaDeHoje()
+        {
+            if (_espelho is null) return null;
+            var hoje = _espelho.DataEmissao ?? DateOnly.FromDateTime(DateTime.Today);
+            return _espelho.Dias.LastOrDefault(d => d.Data <= hoje) ?? _espelho.Dias.FirstOrDefault();
+        }
+
+        private void AlternarTolerancia_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            ChkTolerancia.IsChecked = ChkTolerancia.IsChecked != true;
+            Avisos.MessageQueue?.Enqueue(ChkTolerancia.IsChecked == true
+                ? $"Tolerância ligada ({TxtTolerancia.Text} min/dia)."
+                : "Tolerância desligada.");
+        }
+
+        private void AlternarFimDeSemana_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            ChkFimDeSemana.IsChecked = ChkFimDeSemana.IsChecked != true;
+            Avisos.MessageQueue?.Enqueue(ChkFimDeSemana.IsChecked == true
+                ? "Sábado e domingo contam como folga."
+                : "Sábado e domingo contam como dia útil.");
+        }
+
+        private void MostrarAtalhos_Executed(object sender, ExecutedRoutedEventArgs e) =>
+            DialogoAtalhos.IsOpen = true;
+
+        // ------------------------------------------------------------- apagar dados
+
+        private void ApagarDados_Executed(object sender, ExecutedRoutedEventArgs e)
         {
             var resposta = MessageBox.Show(this,
-                "Isso apaga TODOS os dias e ajustes manuais salvos no banco. Não dá para desfazer.\n\nContinuar?",
-                "Limpar banco", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Isso apaga TODOS os dias importados e os ajustes manuais. Não dá para desfazer.\n\n" +
+                "Suas configurações (acesso ao NatCorp) são mantidas.\n\nContinuar?",
+                "Apagar dados importados", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No);
             if (resposta != MessageBoxResult.Yes) return;
 
             try
@@ -554,10 +662,12 @@ namespace ContaPonto
                 DefinirSaldo(LblSaldoFinal, 0);
 
                 PainelVazio.Visibility = Visibility.Visible;
+                LblSugestaoSaida.Text = "—";
+                Avisos.MessageQueue?.Enqueue("Dados importados apagados.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Não foi possível limpar o banco.\n\n" + ex.Message,
+                MessageBox.Show(this, "Não foi possível apagar os dados.\n\n" + ex.Message,
                     "Conta Ponto", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }

@@ -13,6 +13,17 @@ namespace ContaPonto.Services
         public string Senha { get; set; } = "";
     }
 
+    /// <summary>Como a importação trata os dias que já estão no banco.</summary>
+    public sealed class ConfiguracaoImportacao
+    {
+        /// <summary>
+        /// true (padrão): o "Baixar do NatCorp" atualiza batidas e feriados dos dias já
+        /// salvos. A jornada registrada de cada dia e os ajustes manuais são mantidos.
+        /// false: só acrescenta os dias que ainda não existem.
+        /// </summary>
+        public bool SobrescreverNatCorp { get; set; } = true;
+    }
+
     /// <summary>
     /// Configuração do app. É gravada no perfil do usuário (LocalAppData) pela janela de
     /// configurações, sem precisar editar arquivo à mão. Na primeira vez, se ainda não
@@ -21,6 +32,7 @@ namespace ContaPonto.Services
     public sealed class Configuracao
     {
         public ConfiguracaoNatCorp NatCorp { get; set; } = new();
+        public ConfiguracaoImportacao Importacao { get; set; } = new();
 
         private static readonly JsonSerializerOptions OpcoesLeitura = new()
         {

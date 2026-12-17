@@ -4,7 +4,7 @@ using ContaPonto.Services;
 
 namespace ContaPonto
 {
-    /// <summary>Janela modal para editar e salvar as credenciais do NatCorp.</summary>
+    /// <summary>Janela modal de configurações: acesso ao NatCorp e opções de importação.</summary>
     public partial class JanelaConfiguracao : Window
     {
         private readonly Configuracao _config;
@@ -18,6 +18,7 @@ namespace ContaPonto
             TxtMatricula.Text = config.NatCorp.Matricula;
             PwdSenha.Password = config.NatCorp.Senha;
             TxtUrl.Text = config.NatCorp.Url;
+            ChkSobrescrever.IsChecked = config.Importacao.SobrescreverNatCorp;
         }
 
         private void Salvar_Click(object sender, RoutedEventArgs e)
@@ -26,6 +27,7 @@ namespace ContaPonto
             _config.NatCorp.Matricula = TxtMatricula.Text.Trim();
             _config.NatCorp.Senha = PwdSenha.Password;
             _config.NatCorp.Url = TxtUrl.Text.Trim();
+            _config.Importacao.SobrescreverNatCorp = ChkSobrescrever.IsChecked == true;
 
             try
             {
