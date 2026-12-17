@@ -46,6 +46,10 @@ namespace ContaPonto
             "Apagar dados importados", "Apaga todos os dias e ajustes manuais salvos",
             new KeyGesture(Key.Delete, ModifierKeys.Control | ModifierKeys.Shift));
 
+        public static readonly RoutedUICommand MostrarSobre = Criar(
+            "Sobre o Conta Ponto", "Versão, atualizações, pastas usadas e dados do sistema",
+            new KeyGesture(Key.I, ModifierKeys.Control));
+
         public static readonly RoutedUICommand MostrarAtalhos = Criar(
             "Atalhos do teclado", "Mostra esta lista",
             new KeyGesture(Key.F1));
@@ -53,7 +57,7 @@ namespace ContaPonto
         public static IEnumerable<Atalho> Todos => new[]
         {
             BaixarNatCorp, ImportarPdfLocal, IrParaHoje, EditarBatidas, AlternarTolerancia,
-            AlternarFimDeSemana, Configuracoes, ApagarDados, MostrarAtalhos
+            AlternarFimDeSemana, Configuracoes, ApagarDados, MostrarSobre, MostrarAtalhos
         }.Select(c => new Atalho(Teclas(c), c.Text, Descricoes[c]));
 
         /// <summary>Texto das teclas do comando, ex.: "F5 ou Ctrl+D".</summary>

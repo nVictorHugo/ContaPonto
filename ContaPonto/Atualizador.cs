@@ -19,31 +19,63 @@ namespace ContaPonto.Services
     /// </summary>
     public static class Atualizador
     {
-        private const string Repositorio = "https://github.com/nVictorHugo/ContaPonto";
-
         /// <summary>Tamanho máximo das notas da versão exibidas na mensagem.</summary>
         private const int LimiteNotas = 600;
 
+        private static UpdateManager CriarGerenciador() =>
+            new(new GithubSource(InfoSistema.Repositorio, null, false));
+
+        /// <summary>true quando o app roda da instalação do Velopack (e pode se atualizar).</summary>
+        public static bool EstaInstalado()
+        {
+            try { return CriarGerenciador().IsInstalled; }
+            catch { return false; }
+        }
+
         /// <summary>
         /// Procura uma versão nova e, se houver, pergunta se o usuário quer atualizar.
-        /// Sem internet, sem release ou rodando fora da instalação (dotnet run): não faz nada.
+        /// Automático (ao abrir o app): sem internet, sem novidade ou fora da instalação,
+        /// não diz nada. Manual (<paramref name="manual"/>, pela janela Sobre): sempre
+        /// responde, inclusive "já está na versão mais recente" e erros.
         /// </summary>
-        public static async Task VerificarAsync(Window dono)
+        public static async Task VerificarAsync(Window dono, bool manual = false)
         {
             UpdateManager gerenciador;
             UpdateInfo? novidade;
             try
             {
-                gerenciador = new UpdateManager(new GithubSource(Repositorio, null, false));
-                if (!gerenciador.IsInstalled) return;
+                gerenciador = CriarGerenciador();
+                if (!gerenciador.IsInstalled)
+                {
+                    if (manual)
+                        MessageBox.Show(dono,
+                            "Este Conta Ponto não está instalado pelo instalador (modo desenvolvimento), " +
+                            "então não se atualiza sozinho.\n\nBaixe o instalador na página de versões do projeto.",
+                            "Atualizações", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
 
+                if (manual) Mouse.OverrideCursor = Cursors.Wait;
                 novidade = await gerenciador.CheckForUpdatesAsync();
-                if (novidade is null) return;
+                if (manual) Mouse.OverrideCursor = null;
+
+                if (novidade is null)
+                {
+                    if (manual)
+                        MessageBox.Show(dono,
+                            $"Você já está usando a versão mais recente ({gerenciador.CurrentVersion}).",
+                            "Atualizações", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
             }
             catch (Exception ex)
             {
-                // Falha de rede ou do GitHub não deve atrapalhar o uso do app.
+                // No automático, falha de rede ou do GitHub não deve atrapalhar o uso do app.
+                Mouse.OverrideCursor = null;
                 Debug.WriteLine("Verificação de atualização falhou: " + ex.Message);
+                if (manual)
+                    MessageBox.Show(dono, "Não foi possível procurar atualizações agora.\n\n" + ex.Message,
+                        "Atualizações", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

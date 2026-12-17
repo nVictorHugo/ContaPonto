@@ -1,0 +1,138 @@
+<Window x:Class="ContaPonto.JanelaSobre"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="Sobre o Conta Ponto" Icon="pack://application:,,,/Assets/ContaPonto.ico" Width="560"
+        SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        Style="{StaticResource MaterialDesignWindow}"
+        Background="{DynamicResource MaterialDesign.Brush.Background}"
+        TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+        FontFamily="{materialDesign:MaterialDesignFont}" FontSize="13">
+
+    <Window.Resources>
+        <Style x:Key="Rotulo" TargetType="TextBlock" BasedOn="{StaticResource MaterialDesignLabelMediumTextBlock}">
+            <Setter Property="Foreground" Value="{StaticResource Suave}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,6,16,6"/>
+        </Style>
+        <Style x:Key="Info" TargetType="TextBox" BasedOn="{x:Null}">
+            <!-- Caixa só de leitura, sem borda: parece texto, mas dá para selecionar e copiar. -->
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,6"/>
+        </Style>
+        <Style x:Key="AbrirPasta" TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ToolTip" Value="Abrir a pasta no Explorador de Arquivos"/>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="24,20">
+
+        <!-- Cabeçalho: nome, versão e tipo de instalação -->
+        <DockPanel>
+            <Border DockPanel.Dock="Left" Width="56" Height="56" CornerRadius="16" Margin="0,0,16,0"
+                    Background="{DynamicResource MaterialDesign.Brush.Primary}">
+                <materialDesign:PackIcon Kind="ClockCheckOutline" Width="34" Height="34"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Conta Ponto" Style="{StaticResource MaterialDesignHeadlineSmallTextBlock}"/>
+                <TextBlock x:Name="LblVersao" Margin="0,2,0,0" FontSize="14"/>
+                <Border HorizontalAlignment="Left" CornerRadius="10" Padding="10,2" Margin="0,6,0,0"
+                        Background="{DynamicResource MaterialDesign.Brush.Chip.Background}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon x:Name="IconeInstalacao" Kind="CheckCircleOutline" Width="14" Height="14"
+                                                 VerticalAlignment="Center"/>
+                        <TextBlock x:Name="LblInstalacao" Margin="6,0,0,0" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DockPanel>
+
+        <Button x:Name="BtnAtualizacoes" Click="ProcurarAtualizacoes_Click" HorizontalAlignment="Left" Margin="0,18,0,0"
+                Style="{StaticResource MaterialDesignOutlinedButton}" materialDesign:ButtonAssist.CornerRadius="18"
+                ToolTip="Consulta as versões publicadas no GitHub">
+            <StackPanel Orientation="Horizontal">
+                <materialDesign:PackIcon Kind="Update" VerticalAlignment="Center"/>
+                <TextBlock Text="Procurar atualizações" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Button>
+
+        <Separator Margin="0,18,0,8"/>
+
+        <!-- Dados do sistema -->
+        <TextBlock Text="Sistema" Style="{StaticResource MaterialDesignTitleMediumTextBlock}" Margin="0,0,0,4"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition/>
+                <RowDefinition/>
+                <RowDefinition/>
+                <RowDefinition/>
+                <RowDefinition/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="Pasta do app" Style="{StaticResource Rotulo}"/>
+            <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtPastaApp" Style="{StaticResource Info}"/>
+            <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource AbrirPasta}" Click="AbrirPasta_Click"
+                    Tag="{Binding Text, ElementName=TxtPastaApp}">
+                <materialDesign:PackIcon Kind="FolderOpenOutline"/>
+            </Button>
+
+            <TextBlock Grid.Row="1" Text="Dados e configurações" Style="{StaticResource Rotulo}"/>
+            <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtPastaDados" Style="{StaticResource Info}"/>
+            <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource AbrirPasta}" Click="AbrirPasta_Click"
+                    Tag="{Binding Text, ElementName=TxtPastaDados}">
+                <materialDesign:PackIcon Kind="FolderOpenOutline"/>
+            </Button>
+
+            <TextBlock Grid.Row="2" Text="PDFs baixados e log" Style="{StaticResource Rotulo}"/>
+            <TextBox Grid.Row="2" Grid.Column="1" x:Name="TxtPastaPdfs" Style="{StaticResource Info}"/>
+            <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource AbrirPasta}" Click="AbrirPasta_Click"
+                    Tag="{Binding Text, ElementName=TxtPastaPdfs}">
+                <materialDesign:PackIcon Kind="FolderOpenOutline"/>
+            </Button>
+
+            <TextBlock Grid.Row="3" Text=".NET" Style="{StaticResource Rotulo}"/>
+            <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TxtRuntime" Style="{StaticResource Info}"/>
+
+            <TextBlock Grid.Row="4" Text="Windows" Style="{StaticResource Rotulo}"/>
+            <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TxtWindows" Style="{StaticResource Info}"/>
+        </Grid>
+
+        <!-- Rodapé -->
+        <DockPanel Margin="0,20,0,0">
+            <Button DockPanel.Dock="Right" Content="Fechar" IsCancel="True" IsDefault="True" Click="Fechar_Click"
+                    Style="{StaticResource MaterialDesignRaisedButton}" materialDesign:ButtonAssist.CornerRadius="18"/>
+            <StackPanel Orientation="Horizontal">
+                <Button Click="CopiarInformacoes_Click" Style="{StaticResource MaterialDesignFlatButton}"
+                        ToolTip="Copia versão, pastas e sistema para colar num pedido de ajuda">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="ContentCopy" VerticalAlignment="Center"/>
+                        <TextBlock Text="Copiar informações" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Click="PaginaProjeto_Click" Style="{StaticResource MaterialDesignFlatButton}"
+                        ToolTip="Abre a página de versões do projeto no navegador">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="OpenInNew" VerticalAlignment="Center"/>
+                        <TextBlock Text="Novidades das versões" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </DockPanel>
+    </StackPanel>
+</Window>

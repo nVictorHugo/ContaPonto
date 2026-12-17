@@ -39,6 +39,7 @@ a hora de saída para zerar o dia ou o saldo.
 | Ctrl+Shift+F | Ligar/desligar a folga no fim de semana |
 | Ctrl+, | Configurações |
 | Ctrl+Shift+Delete | Apagar dados importados |
+| Ctrl+I | Sobre: versão, procurar atualizações, pastas e dados do sistema |
 | F1 | Mostrar os atalhos |
 
 ### Importação e dias já salvos
@@ -163,6 +164,7 @@ O código fica em `ContaPonto/`:
 | `Comandos.cs` | ações do app e seus atalhos de teclado |
 | `Program.cs` | ponto de entrada: inicializa o Velopack antes do WPF |
 | `Atualizador.cs` | procura versão nova, pergunta e aplica a atualização |
+| `JanelaSobre.xaml(.cs)` / `InfoSistema.cs` | janela "Sobre": versão, instalação, pastas e ambiente |
 | `Instalador/gerar-instalador.ps1` | compila e empacota com o Velopack (usado pelo CI) |
 
 `ExemploMemoria/` é uma cópia didática do projeto organizada em pastas, com `CLAUDE.md`

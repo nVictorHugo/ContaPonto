@@ -24,6 +24,7 @@
         <CommandBinding Command="local:Comandos.Configuracoes" Executed="Configuracoes_Executed"/>
         <CommandBinding Command="local:Comandos.ApagarDados" Executed="ApagarDados_Executed"/>
         <CommandBinding Command="local:Comandos.MostrarAtalhos" Executed="MostrarAtalhos_Executed"/>
+        <CommandBinding Command="local:Comandos.MostrarSobre" Executed="MostrarSobre_Executed"/>
     </Window.CommandBindings>
 
     <Window.Resources>
@@ -139,6 +140,14 @@
                         <materialDesign:PopupBox PlacementMode="BottomAndAlignRightEdges" StaysOpen="False"
                                                  ToolTip="Mais opções" Margin="4,0,0,0">
                             <StackPanel>
+                                <Button Command="local:Comandos.MostrarSobre"
+                                        ToolTip="Versão, atualizações e dados do sistema (Ctrl+I)">
+                                    <StackPanel Orientation="Horizontal">
+                                        <materialDesign:PackIcon Kind="InformationOutline" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Sobre o Conta Ponto" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Separator/>
                                 <Button Command="local:Comandos.ApagarDados"
                                         ToolTip="Apaga todos os dias e ajustes manuais salvos (Ctrl+Shift+Delete)">
                                     <StackPanel Orientation="Horizontal">
@@ -156,6 +165,13 @@
                         <materialDesign:PackIcon Kind="ClockCheckOutline" Width="26" Height="26" VerticalAlignment="Center"/>
                         <TextBlock Text="Conta Ponto" Margin="12,0,0,0" VerticalAlignment="Center"
                                    Style="{StaticResource MaterialDesignTitleLargeTextBlock}"/>
+                        <!-- Versão em uso; clicar abre o "Sobre" -->
+                        <Button x:Name="BtnVersao" Command="local:Comandos.MostrarSobre" Margin="10,2,0,0" Padding="8,0"
+                                Height="24" VerticalAlignment="Center" FontSize="12"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
+                                materialDesign:ButtonAssist.CornerRadius="12"
+                                ToolTip="Sobre o Conta Ponto: versão, atualizações e dados do sistema (Ctrl+I)"/>
                     </StackPanel>
                 </DockPanel>
             </materialDesign:ColorZone>

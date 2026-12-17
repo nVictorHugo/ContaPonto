@@ -27,6 +27,7 @@ namespace ContaPonto
         {
             InitializeComponent();
             ListaAtalhos.ItemsSource = Comandos.Todos.ToList();
+            BtnVersao.Content = "v" + new InfoSistema().Versao;
             // Ao abrir, mostra o que já estiver salvo no banco (dias e ajustes manuais)
             // e depois procura uma versão nova do app no GitHub.
             Loaded += async (_, _) =>
@@ -635,6 +636,9 @@ namespace ContaPonto
 
         private void MostrarAtalhos_Executed(object sender, ExecutedRoutedEventArgs e) =>
             DialogoAtalhos.IsOpen = true;
+
+        private void MostrarSobre_Executed(object sender, ExecutedRoutedEventArgs e) =>
+            new JanelaSobre { Owner = this }.ShowDialog();
 
         // ------------------------------------------------------------- apagar dados
 
