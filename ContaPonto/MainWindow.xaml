@@ -22,6 +22,7 @@
         <CommandBinding Command="local:Comandos.EditarBatidas" Executed="EditarBatidas_Executed"/>
         <CommandBinding Command="local:Comandos.AlternarTolerancia" Executed="AlternarTolerancia_Executed"/>
         <CommandBinding Command="local:Comandos.AlternarFimDeSemana" Executed="AlternarFimDeSemana_Executed"/>
+        <CommandBinding Command="local:Comandos.CalculadoraHoras" Executed="CalculadoraHoras_Executed"/>
         <CommandBinding Command="local:Comandos.AlternarTema" Executed="AlternarTema_Executed"/>
         <CommandBinding Command="local:Comandos.Configuracoes" Executed="Configuracoes_Executed"/>
         <CommandBinding Command="local:Comandos.ApagarDados" Executed="ApagarDados_Executed"/>
@@ -135,6 +136,10 @@
                                       materialDesign:ElevationAssist.Elevation="Dp4">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource MaterialDesignIconForegroundButton}"
+                                Command="local:Comandos.CalculadoraHoras" ToolTip="Calculadora de horas (Ctrl+K)">
+                            <materialDesign:PackIcon Kind="CalculatorVariantOutline"/>
+                        </Button>
                         <Button Style="{StaticResource MaterialDesignIconForegroundButton}"
                                 Command="local:Comandos.MostrarAtalhos" ToolTip="Atalhos do teclado (F1)">
                             <materialDesign:PackIcon Kind="KeyboardOutline"/>

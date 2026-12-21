@@ -76,5 +76,59 @@ namespace ContaPonto.Services
 
             return sinal * (h * 60 + m);
         }
+
+        /// <summary>
+        /// Soma e subtrai durações: "08:48 + 01:12 - 00:30" → 570 (09:30). Aceita resultado
+        /// negativo, mais de 24h, sinal no começo e o menos tipográfico (−). Um operador
+        /// sobrando no fim (a pessoa ainda está digitando) é ignorado. Se algum termo não for
+        /// uma duração HH:mm válida, retorna false e devolve o termo em <paramref name="termoInvalido"/>.
+        /// </summary>
+        public static bool TentarSomarExpressao(string texto, out int total, out string? termoInvalido)
+        {
+            total = 0;
+            termoInvalido = null;
+            int sinal = 1;
+            var termo = new System.Text.StringBuilder();
+
+            foreach (char c in texto + "+") // o "+" final fecha o último termo
+            {
+                bool mais = c == '+';
+                bool menos = c is '-' or '−' or '–';
+                if (!mais && !menos)
+                {
+                    termo.Append(c);
+                    continue;
+                }
+
+                string t = termo.ToString().Trim();
+                if (t.Length > 0)
+                {
+                    if (ParseDuracao(t) is not int minutos)
+                    {
+                        termoInvalido = t;
+                        return false;
+                    }
+                    total += sinal * minutos;
+                    sinal = 1;
+                    termo.Clear();
+                }
+                if (menos) sinal = -sinal; // "- -01:00" vira soma
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// "8:48", "08:48", "120:05" → minutos. Minutos acima de 59, sem dois dígitos ou
+        /// horas com mais de 5 dígitos (estouraria a conta) → null.
+        /// </summary>
+        private static int? ParseDuracao(string texto)
+        {
+            var partes = texto.Split(':');
+            if (partes.Length != 2 || partes[0].Length is 0 or > 5 || partes[1].Length != 2 ||
+                !partes[0].All(char.IsAsciiDigit) || !partes[1].All(char.IsAsciiDigit) ||
+                partes[1][0] > '5')
+                return null;
+            return ParseSaldo(texto);
+        }
     }
 }

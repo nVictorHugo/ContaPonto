@@ -815,6 +815,24 @@ namespace ContaPonto
         private void MostrarSobre_Executed(object sender, ExecutedRoutedEventArgs e) =>
             new JanelaSobre { Owner = this }.ShowDialog();
 
+        // Uma calculadora só: o atalho com ela já aberta traz a janela para a frente.
+        private JanelaCalculadora? _calculadora;
+
+        private void CalculadoraHoras_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            if (_calculadora is null)
+            {
+                _calculadora = new JanelaCalculadora { Owner = this };
+                _calculadora.Closed += (_, _) => _calculadora = null;
+                _calculadora.Show();
+            }
+            else
+            {
+                if (_calculadora.WindowState == WindowState.Minimized) _calculadora.WindowState = WindowState.Normal;
+                _calculadora.Activate();
+            }
+        }
+
         // ------------------------------------------------------------- apagar dados
 
         private void ApagarDados_Executed(object sender, ExecutedRoutedEventArgs e)

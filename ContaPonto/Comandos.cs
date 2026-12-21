@@ -42,6 +42,10 @@ namespace ContaPonto
             "Liga/desliga folga no fim de semana", "Sábado e domingo contam ou não como folga",
             new KeyGesture(Key.F, ModifierKeys.Control | ModifierKeys.Shift));
 
+        public static readonly RoutedUICommand CalculadoraHoras = Criar(
+            "Calculadora de horas", "Soma e subtrai durações, ex.: 08:48 + 01:12 - 00:30",
+            new KeyGesture(Key.K, ModifierKeys.Control));
+
         public static readonly RoutedUICommand AlternarTema = Criar(
             "Modo escuro / claro", "Alterna entre o tema escuro e o claro (o padrão segue o Windows)",
             new KeyGesture(Key.L, ModifierKeys.Control | ModifierKeys.Shift));
@@ -65,7 +69,7 @@ namespace ContaPonto
         public static IEnumerable<Atalho> Todos => new[]
         {
             BaixarNatCorp, BaixarEspelhoDetalhado, ImportarPdfLocal, IrParaHoje, EditarBatidas, AlternarTolerancia,
-            AlternarFimDeSemana, AlternarTema, Configuracoes, ApagarDados, MostrarSobre, MostrarAtalhos
+            AlternarFimDeSemana, CalculadoraHoras, AlternarTema, Configuracoes, ApagarDados, MostrarSobre, MostrarAtalhos
         }.Select(c => new Atalho(Teclas(c), c.Text, Descricoes[c]));
 
         /// <summary>Texto das teclas do comando, ex.: "F5 ou Ctrl+D".</summary>

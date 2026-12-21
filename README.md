@@ -27,6 +27,10 @@ a hora de saída para zerar o dia ou o saldo.
   pressione F2 (ou clique duas vezes na coluna *Batidas*) e digite os horários (ex.:
   `08:00 12:00 13:00 17:00`). Deixe em branco para voltar ao que veio do PDF. Dias
   ajustados à mão ficam marcados.
+- **Tem uma calculadora de horas.** O botão de calculadora na barra (ou Ctrl+K) abre uma
+  janela para somar e subtrair durações no formato HH:mm (ex.: `08:48 + 01:12 - 00:30`
+  = `09:30`). O resultado sai na hora, pode passar de 24h ou ficar negativo, e a janela
+  fica aberta ao lado da tabela enquanto você confere os dias.
 - **Guarda o histórico** num SQLite local, para que os ajustes e os dias já importados
   sobrevivam entre sessões e entre novas importações.
 - **Tem modo escuro.** Por padrão o app segue o modo de cor dos apps do Windows. O botão
@@ -44,6 +48,7 @@ a hora de saída para zerar o dia ou o saldo.
 | F2 | Corrigir as batidas do dia selecionado (Enter salva, Esc cancela) |
 | Ctrl+T | Ligar/desligar a tolerância |
 | Ctrl+Shift+F | Ligar/desligar a folga no fim de semana |
+| Ctrl+K | Calculadora de horas (somar e subtrair durações) |
 | Ctrl+Shift+L | Alternar entre o modo escuro e o claro |
 | Ctrl+, | Configurações |
 | Ctrl+Shift+Delete | Apagar dados importados |
@@ -181,6 +186,7 @@ O código fica em `ContaPonto/`:
 | `Program.cs` | ponto de entrada: inicializa o Velopack antes do WPF |
 | `Atualizador.cs` | procura versão nova, pergunta e aplica a atualização |
 | `JanelaSobre.xaml(.cs)` / `InfoSistema.cs` | janela "Sobre": versão, instalação, pastas e ambiente |
+| `JanelaCalculadora.xaml(.cs)` | calculadora de horas: soma e subtrai durações (a conta fica em `Horas.cs`) |
 | `Instalador/gerar-instalador.ps1` | compila e empacota com o Velopack (usado pelo CI) |
 
 `ExemploMemoria/` é uma cópia didática do projeto organizada em pastas, com `CLAUDE.md`

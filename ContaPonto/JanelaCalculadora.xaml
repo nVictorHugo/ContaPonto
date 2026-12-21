@@ -1,0 +1,66 @@
+<Window x:Class="ContaPonto.JanelaCalculadora"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="Calculadora de horas" Icon="pack://application:,,,/Assets/ContaPonto.ico" Width="440"
+        SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        Style="{StaticResource MaterialDesignWindow}"
+        Background="{DynamicResource MaterialDesign.Brush.Background}"
+        TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+        FontFamily="{materialDesign:MaterialDesignFont}" FontSize="13">
+
+    <StackPanel Margin="24,20">
+
+        <!-- Cabeçalho -->
+        <DockPanel>
+            <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="12" Margin="0,0,14,0"
+                    Background="{DynamicResource MaterialDesign.Brush.Primary}">
+                <materialDesign:PackIcon Kind="CalculatorVariantOutline" Width="26" Height="26"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Calculadora de horas" Style="{StaticResource MaterialDesignTitleLargeTextBlock}"/>
+                <TextBlock Text="Some e subtraia durações no formato HH:mm" Margin="0,2,0,0"
+                           Foreground="{DynamicResource Suave}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Conta -->
+        <TextBox x:Name="TxtConta" Margin="0,20,0,0" FontSize="18" TextChanged="TxtConta_TextChanged"
+                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 materialDesign:HintAssist.Hint="Conta"
+                 materialDesign:HintAssist.HelperText="Ex.: 08:48 + 01:12 - 00:30"
+                 materialDesign:TextFieldAssist.HasClearButton="True"/>
+
+        <!-- Resultado -->
+        <Border Margin="0,30,0,0" Padding="16,12" CornerRadius="12"
+                Background="{DynamicResource CartaoSaldoFinal}">
+            <StackPanel>
+                <TextBlock Text="Resultado" Style="{StaticResource MaterialDesignLabelMediumTextBlock}"
+                           Foreground="{DynamicResource Suave}"/>
+                <TextBox x:Name="TxtResultado" Text="00:00" IsReadOnly="True" BorderThickness="0"
+                         Background="Transparent" Margin="0,2,0,0" FontSize="32" FontWeight="SemiBold"
+                         Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                         Style="{x:Null}" ToolTip="Dá para selecionar e copiar"/>
+                <TextBlock x:Name="LblDetalhe" Margin="0,2,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Suave}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Rodapé -->
+        <DockPanel Margin="0,20,0,0">
+            <Button DockPanel.Dock="Right" Content="Fechar" IsCancel="True" Click="Fechar_Click"
+                    Style="{StaticResource MaterialDesignRaisedButton}" materialDesign:ButtonAssist.CornerRadius="18"/>
+            <Button x:Name="BtnCopiar" HorizontalAlignment="Left" Click="CopiarResultado_Click"
+                    Style="{StaticResource MaterialDesignFlatButton}"
+                    ToolTip="Copia o resultado para colar em outro lugar">
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="ContentCopy" VerticalAlignment="Center"/>
+                    <TextBlock Text="Copiar resultado" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </DockPanel>
+    </StackPanel>
+</Window>
