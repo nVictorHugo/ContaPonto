@@ -12,6 +12,7 @@ namespace ContaPonto
         public JanelaConfiguracao(Configuracao config)
         {
             InitializeComponent();
+            Tema.Acompanhar(this);
             _config = config;
 
             TxtEmpresa.Text = config.NatCorp.Empresa;
@@ -19,7 +20,19 @@ namespace ContaPonto
             PwdSenha.Password = config.NatCorp.Senha;
             TxtUrl.Text = config.NatCorp.Url;
             ChkSobrescrever.IsChecked = config.Importacao.SobrescreverNatCorp;
+            // Mostra o tema em uso agora (o botão da barra pode ter mudado depois de salvo).
+            (Tema.Escolhido switch
+            {
+                TemaApp.Claro => RadTemaClaro,
+                TemaApp.Escuro => RadTemaEscuro,
+                _ => RadTemaSistema
+            }).IsChecked = true;
         }
+
+        private TemaApp TemaMarcado =>
+            RadTemaClaro.IsChecked == true ? TemaApp.Claro
+            : RadTemaEscuro.IsChecked == true ? TemaApp.Escuro
+            : TemaApp.Sistema;
 
         private void Salvar_Click(object sender, RoutedEventArgs e)
         {
@@ -28,10 +41,12 @@ namespace ContaPonto
             _config.NatCorp.Senha = PwdSenha.Password;
             _config.NatCorp.Url = TxtUrl.Text.Trim();
             _config.Importacao.SobrescreverNatCorp = ChkSobrescrever.IsChecked == true;
+            _config.Aparencia.Tema = TemaMarcado;
 
             try
             {
                 _config.Salvar();
+                if (TemaMarcado != Tema.Escolhido) Tema.Aplicar(TemaMarcado);
                 DialogResult = true;
                 Close();
             }

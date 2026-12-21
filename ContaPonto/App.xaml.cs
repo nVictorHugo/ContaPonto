@@ -1,6 +1,4 @@
-﻿using System.Configuration;
-using System.Data;
-using System.Windows;
+﻿using System.Windows;
 
 namespace ContaPonto
 {
@@ -9,6 +7,12 @@ namespace ContaPonto
     /// </summary>
     public partial class App : Application
     {
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            // Aplica o tema salvo (claro, escuro ou o do Windows) antes da primeira janela.
+            Tema.Iniciar();
+            base.OnStartup(e);
+        }
     }
 
 }

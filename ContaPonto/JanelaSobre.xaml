@@ -12,7 +12,7 @@
 
     <Window.Resources>
         <Style x:Key="Rotulo" TargetType="TextBlock" BasedOn="{StaticResource MaterialDesignLabelMediumTextBlock}">
-            <Setter Property="Foreground" Value="{StaticResource Suave}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Suave}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="0,6,16,6"/>
         </Style>

@@ -15,6 +15,7 @@ namespace ContaPonto
         public JanelaSobre()
         {
             InitializeComponent();
+            Tema.Acompanhar(this);
 
             LblVersao.Text = "Versão " + _info.VersaoCompleta;
             LblInstalacao.Text = _info.TipoInstalacao;

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ContaPonto.Services
 {
@@ -24,6 +25,14 @@ namespace ContaPonto.Services
         public bool SobrescreverNatCorp { get; set; } = true;
     }
 
+    /// <summary>Aparência da tela.</summary>
+    public sealed class ConfiguracaoAparencia
+    {
+        /// <summary>Sistema (padrão: segue o Windows), Claro ou Escuro. Gravado como texto.</summary>
+        [JsonConverter(typeof(JsonStringEnumConverter<TemaApp>))]
+        public TemaApp Tema { get; set; } = TemaApp.Sistema;
+    }
+
     /// <summary>
     /// Configuração do app. É gravada no perfil do usuário (LocalAppData) pela janela de
     /// configurações, sem precisar editar arquivo à mão. Na primeira vez, se ainda não
@@ -33,6 +42,7 @@ namespace ContaPonto.Services
     {
         public ConfiguracaoNatCorp NatCorp { get; set; } = new();
         public ConfiguracaoImportacao Importacao { get; set; } = new();
+        public ConfiguracaoAparencia Aparencia { get; set; } = new();
 
         private static readonly JsonSerializerOptions OpcoesLeitura = new()
         {

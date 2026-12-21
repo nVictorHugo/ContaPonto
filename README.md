@@ -29,6 +29,9 @@ a hora de saída para zerar o dia ou o saldo.
   ajustados à mão ficam marcados.
 - **Guarda o histórico** num SQLite local, para que os ajustes e os dias já importados
   sobrevivam entre sessões e entre novas importações.
+- **Tem modo escuro.** Por padrão o app segue o modo de cor dos apps do Windows. O botão
+  de sol/lua na barra (ou Ctrl+Shift+L) alterna entre claro e escuro, e em
+  *Configurações → Aparência* dá para escolher *Igual ao Windows*, *Claro* ou *Escuro*.
 
 ### Atalhos do teclado
 
@@ -41,6 +44,7 @@ a hora de saída para zerar o dia ou o saldo.
 | F2 | Corrigir as batidas do dia selecionado (Enter salva, Esc cancela) |
 | Ctrl+T | Ligar/desligar a tolerância |
 | Ctrl+Shift+F | Ligar/desligar a folga no fim de semana |
+| Ctrl+Shift+L | Alternar entre o modo escuro e o claro |
 | Ctrl+, | Configurações |
 | Ctrl+Shift+Delete | Apagar dados importados |
 | Ctrl+I | Sobre: versão, procurar atualizações, pastas e dados do sistema |
@@ -163,7 +167,7 @@ O código fica em `ContaPonto/`:
 | Arquivo | Responsabilidade |
 |---|---|
 | `MainWindow.xaml(.cs)` | tela principal, importação, edição de batidas, cards de resumo |
-| `JanelaConfiguracao.xaml(.cs)` | tela de credenciais do NatCorp |
+| `JanelaConfiguracao.xaml(.cs)` | tela de credenciais do NatCorp, importação e aparência |
 | `Espelhopontoparser.cs` | lê o PDF pelas coordenadas das palavras e remonta as linhas da tabela |
 | `Escalaparser.cs` | lê a escala de cada dia no Espelho Detalhado e acerta a jornada dos dias de escala anterior |
 | `Calculadorahoras.cs` | saldo por dia, tolerância, sugestão de hora de saída |
@@ -173,6 +177,7 @@ O código fica em `ContaPonto/`:
 | `Navegadorplaywright.cs` | wrapper do Playwright: navegação, download, sessão salva |
 | `Configuracao.cs` | leitura e gravação das credenciais |
 | `Comandos.cs` | ações do app e seus atalhos de teclado |
+| `Tema.cs` / `Temas/Cores*.xaml` | modo claro/escuro: tema do Material Design, cores do app e barra de título |
 | `Program.cs` | ponto de entrada: inicializa o Velopack antes do WPF |
 | `Atualizador.cs` | procura versão nova, pergunta e aplica a atualização |
 | `JanelaSobre.xaml(.cs)` / `InfoSistema.cs` | janela "Sobre": versão, instalação, pastas e ambiente |

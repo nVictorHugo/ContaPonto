@@ -6,16 +6,15 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Google Material Design 3 (MaterialDesignInXamlToolkit) -->
+                <!-- Google Material Design 3 (MaterialDesignInXamlToolkit). O tema base
+                     (claro/escuro) é trocado pelo Tema.cs ao abrir e quando o usuário muda. -->
                 <materialDesign:BundledTheme BaseTheme="Light" PrimaryColor="Blue" SecondaryColor="Teal"
                                              ColorAdjustment="{materialDesign:ColorAdjustment}"/>
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml"/>
+                <!-- Cores próprias do app (saldos, linhas da tabela, cartões). O Tema.cs troca
+                     por Temas/CoresEscuras.xaml no modo escuro: use sempre DynamicResource. -->
+                <ResourceDictionary Source="pack://application:,,,/Temas/CoresClaras.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-
-            <!-- Cores de saldo usadas na tabela e nos cartões -->
-            <SolidColorBrush x:Key="Positivo" Color="#1B7F3B"/>
-            <SolidColorBrush x:Key="Negativo" Color="#C62828"/>
-            <SolidColorBrush x:Key="Suave" Color="#5F6368"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

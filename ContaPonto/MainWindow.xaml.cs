@@ -27,6 +27,10 @@ namespace ContaPonto
         public MainWindow()
         {
             InitializeComponent();
+            Tema.Acompanhar(this);
+            AtualizarBotaoTema();
+            Tema.Mudou += AtualizarBotaoTema;
+            Closed += (_, _) => Tema.Mudou -= AtualizarBotaoTema;
             ListaAtalhos.ItemsSource = Comandos.Todos.ToList();
             BtnVersao.Content = "v" + new InfoSistema().Versao;
             // Ao abrir, mostra o que já estiver salvo no banco (dias e ajustes manuais)
@@ -83,6 +87,34 @@ namespace ContaPonto
                     Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ContaPonto");
                 return Directory.Exists(pasta) ? pasta : "";
             }
+        }
+
+        // ------------------------------------------------------------- tema
+
+        private void AlternarTema_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            try
+            {
+                Tema.Alternar();
+            }
+            catch (Exception ex)
+            {
+                // O tema já mudou na tela; só não ficou salvo para a próxima vez.
+                Avisos.MessageQueue?.Enqueue("Não foi possível salvar o tema: " + ex.Message);
+            }
+        }
+
+        /// <summary>Botão da barra: lua no claro (vai para o escuro), sol no escuro.</summary>
+        private void AtualizarBotaoTema()
+        {
+            BarraApp.Mode = Tema.EstaEscuro
+                ? MaterialDesignThemes.Wpf.ColorZoneMode.PrimaryDark
+                : MaterialDesignThemes.Wpf.ColorZoneMode.PrimaryMid;
+            IconeTema.Kind = Tema.EstaEscuro
+                ? MaterialDesignThemes.Wpf.PackIconKind.WeatherSunny
+                : MaterialDesignThemes.Wpf.PackIconKind.WeatherNight;
+            var teclas = Comandos.Teclas(Comandos.AlternarTema);
+            BtnTema.ToolTip = (Tema.EstaEscuro ? "Usar o tema claro" : "Usar o modo escuro") + $" ({teclas})";
         }
 
         // ------------------------------------------------------------- configurações
@@ -868,12 +900,10 @@ namespace ContaPonto
         private void DefinirSaldo(System.Windows.Controls.TextBlock alvo, int minutos)
         {
             alvo.Text = Horas.FormatarSaldo(minutos);
-            alvo.Foreground = minutos switch
-            {
-                > 0 => (Brush)FindResource("Positivo"),
-                < 0 => (Brush)FindResource("Negativo"),
-                _ => Brushes.Black
-            };
+            // Referência dinâmica: a cor acompanha a troca de tema sem recalcular.
+            if (minutos > 0) alvo.SetResourceReference(ForegroundProperty, "Positivo");
+            else if (minutos < 0) alvo.SetResourceReference(ForegroundProperty, "Negativo");
+            else alvo.ClearValue(ForegroundProperty); // cor normal do texto do tema
         }
 
         private static string Vazio(string texto) => string.IsNullOrWhiteSpace(texto) ? "—" : texto;

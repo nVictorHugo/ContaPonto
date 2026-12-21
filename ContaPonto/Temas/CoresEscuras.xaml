@@ -1,0 +1,23 @@
+<!-- Cores próprias do app no tema escuro. Mesmas chaves de CoresClaras.xaml.
+     Tons mais claros para o texto e fundos escuros e pouco saturados para as linhas,
+     para manter o contraste sobre o fundo escuro do Material Design. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Saldos e textos secundários -->
+    <SolidColorBrush x:Key="Positivo" Color="#81C995"/>
+    <SolidColorBrush x:Key="Negativo" Color="#F28B82"/>
+    <SolidColorBrush x:Key="Suave" Color="#9AA0A6"/>
+    <SolidColorBrush x:Key="Alerta" Color="#FDD663"/>
+    <SolidColorBrush x:Key="TextoApagado" Color="#6F747B"/>
+
+    <!-- Cartões de destaque do resumo -->
+    <SolidColorBrush x:Key="CartaoSaldoFinal" Color="#1E2D45"/>
+    <SolidColorBrush x:Key="CartaoSaida" Color="#1D3326"/>
+
+    <!-- Fundo das linhas da tabela por situação -->
+    <SolidColorBrush x:Key="LinhaFalta" Color="#3D2224"/>
+    <SolidColorBrush x:Key="LinhaIncompleto" Color="#3A321E"/>
+    <SolidColorBrush x:Key="LinhaEmAndamento" Color="#1E2D45"/>
+    <SolidColorBrush x:Key="LinhaFolga" Color="#2B2D31"/>
+    <SolidColorBrush x:Key="LinhaAjustada" Color="#1A3350"/>
+</ResourceDictionary>

@@ -19,7 +19,7 @@
             <TextBlock Text="Acesso ao NatCorp RH" Margin="10,0,0,0" VerticalAlignment="Center"
                        Style="{StaticResource MaterialDesignTitleMediumTextBlock}"/>
         </StackPanel>
-        <TextBlock Foreground="{StaticResource Suave}" TextWrapping="Wrap" Margin="0,4,0,12"
+        <TextBlock Foreground="{DynamicResource Suave}" TextWrapping="Wrap" Margin="0,4,0,12"
                    Text="Usados no “Baixar do NatCorp”. Ficam salvos só no seu usuário do Windows."/>
 
         <TextBox x:Name="TxtUrl" Style="{StaticResource MaterialDesignOutlinedTextBox}"
@@ -51,10 +51,45 @@
                           Style="{StaticResource MaterialDesignSwitchToggleButton}"/>
             <StackPanel>
                 <TextBlock Text="Baixar do NatCorp atualiza os dias já importados" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                <TextBlock Foreground="{StaticResource Suave}" TextWrapping="Wrap" Margin="0,2,0,0"
+                <TextBlock Foreground="{DynamicResource Suave}" TextWrapping="Wrap" Margin="0,2,0,0"
                            Text="Ligado: batidas e feriados dos dias já salvos são trocados pelos do NatCorp. A jornada registrada de cada dia e as suas correções manuais são mantidas. Desligado: só entram os dias que ainda não existem. O “Importar PDF local” nunca sobrescreve."/>
             </StackPanel>
         </DockPanel>
+
+        <Separator Margin="0,20,0,16"/>
+
+        <!-- Aparência -->
+        <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="ThemeLightDark" Width="22" Height="22" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}"/>
+            <TextBlock Text="Aparência" Margin="10,0,0,0" VerticalAlignment="Center"
+                       Style="{StaticResource MaterialDesignTitleMediumTextBlock}"/>
+        </StackPanel>
+        <TextBlock Foreground="{DynamicResource Suave}" TextWrapping="Wrap" Margin="0,4,0,10"
+                   Text="“Igual ao Windows” acompanha o modo de cor dos apps do Windows. Também dá para alternar pelo botão da barra ou com Ctrl+Shift+L."/>
+        <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="RadTemaSistema" GroupName="Tema" Margin="0,0,8,0"
+                         Style="{StaticResource MaterialDesignTabRadioButton}">
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="MonitorDashboard" VerticalAlignment="Center"/>
+                    <TextBlock Text="Igual ao Windows" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="RadTemaClaro" GroupName="Tema" Margin="0,0,8,0"
+                         Style="{StaticResource MaterialDesignTabRadioButton}">
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="WeatherSunny" VerticalAlignment="Center"/>
+                    <TextBlock Text="Claro" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="RadTemaEscuro" GroupName="Tema"
+                         Style="{StaticResource MaterialDesignTabRadioButton}">
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="WeatherNight" VerticalAlignment="Center"/>
+                    <TextBlock Text="Escuro" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </RadioButton>
+        </StackPanel>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
             <Button Content="Cancelar" Click="Cancelar_Click" IsCancel="True"

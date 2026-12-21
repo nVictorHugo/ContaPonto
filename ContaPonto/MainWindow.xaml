@@ -22,6 +22,7 @@
         <CommandBinding Command="local:Comandos.EditarBatidas" Executed="EditarBatidas_Executed"/>
         <CommandBinding Command="local:Comandos.AlternarTolerancia" Executed="AlternarTolerancia_Executed"/>
         <CommandBinding Command="local:Comandos.AlternarFimDeSemana" Executed="AlternarFimDeSemana_Executed"/>
+        <CommandBinding Command="local:Comandos.AlternarTema" Executed="AlternarTema_Executed"/>
         <CommandBinding Command="local:Comandos.Configuracoes" Executed="Configuracoes_Executed"/>
         <CommandBinding Command="local:Comandos.ApagarDados" Executed="ApagarDados_Executed"/>
         <CommandBinding Command="local:Comandos.MostrarAtalhos" Executed="MostrarAtalhos_Executed"/>
@@ -30,7 +31,7 @@
 
     <Window.Resources>
         <Style x:Key="Rotulo" TargetType="TextBlock" BasedOn="{StaticResource MaterialDesignLabelMediumTextBlock}">
-            <Setter Property="Foreground" Value="{StaticResource Suave}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Suave}"/>
         </Style>
 
         <Style x:Key="Valor" TargetType="TextBlock" BasedOn="{StaticResource MaterialDesignHeadlineSmallTextBlock}">
@@ -64,10 +65,10 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding SaldoSinal}" Value="1">
-                    <Setter Property="Foreground" Value="{StaticResource Positivo}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Positivo}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding SaldoSinal}" Value="-1">
-                    <Setter Property="Foreground" Value="{StaticResource Negativo}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Negativo}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -129,13 +130,19 @@
         <DockPanel>
 
             <!-- Barra do app -->
-            <materialDesign:ColorZone DockPanel.Dock="Top" Mode="PrimaryMid" Padding="16,8"
+            <!-- No modo escuro o código usa PrimaryDark: o azul claro do tema escuro deixa o texto branco sem contraste. -->
+            <materialDesign:ColorZone x:Name="BarraApp" DockPanel.Dock="Top" Mode="PrimaryMid" Padding="16,8"
                                       materialDesign:ElevationAssist.Elevation="Dp4">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Style="{StaticResource MaterialDesignIconForegroundButton}"
                                 Command="local:Comandos.MostrarAtalhos" ToolTip="Atalhos do teclado (F1)">
                             <materialDesign:PackIcon Kind="KeyboardOutline"/>
+                        </Button>
+                        <!-- Ícone e dica trocados pelo código conforme o tema atual (lua / sol) -->
+                        <Button x:Name="BtnTema" Style="{StaticResource MaterialDesignIconForegroundButton}"
+                                Command="local:Comandos.AlternarTema">
+                            <materialDesign:PackIcon x:Name="IconeTema" Kind="WeatherNight"/>
                         </Button>
                         <Button Style="{StaticResource MaterialDesignIconForegroundButton}"
                                 Command="local:Comandos.Configuracoes" ToolTip="Configurações (Ctrl+,)">
@@ -155,10 +162,10 @@
                                 <Button Command="local:Comandos.ApagarDados"
                                         ToolTip="Apaga todos os dias e ajustes manuais salvos (Ctrl+Shift+Delete)">
                                     <StackPanel Orientation="Horizontal">
-                                        <materialDesign:PackIcon Kind="DeleteForeverOutline" Foreground="{StaticResource Negativo}"
+                                        <materialDesign:PackIcon Kind="DeleteForeverOutline" Foreground="{DynamicResource Negativo}"
                                                                  VerticalAlignment="Center"/>
                                         <TextBlock Text="Apagar dados importados…" Margin="12,0,0,0"
-                                                   Foreground="{StaticResource Negativo}" VerticalAlignment="Center"/>
+                                                   Foreground="{DynamicResource Negativo}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -261,7 +268,7 @@
                             </Grid.ColumnDefinitions>
                             <DockPanel>
                                 <materialDesign:PackIcon Kind="AccountOutline" Width="22" Height="22" Margin="0,0,10,0"
-                                                         VerticalAlignment="Center" Foreground="{StaticResource Suave}"/>
+                                                         VerticalAlignment="Center" Foreground="{DynamicResource Suave}"/>
                                 <StackPanel>
                                     <TextBlock Text="Colaborador" Style="{StaticResource Rotulo}"/>
                                     <TextBlock x:Name="LblNome" Text="—" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -269,7 +276,7 @@
                             </DockPanel>
                             <DockPanel Grid.Column="1">
                                 <materialDesign:PackIcon Kind="CalendarRange" Width="22" Height="22" Margin="0,0,10,0"
-                                                         VerticalAlignment="Center" Foreground="{StaticResource Suave}"/>
+                                                         VerticalAlignment="Center" Foreground="{DynamicResource Suave}"/>
                                 <StackPanel>
                                     <TextBlock Text="Período" Style="{StaticResource Rotulo}"/>
                                     <TextBlock x:Name="LblPeriodo" Text="—"/>
@@ -277,7 +284,7 @@
                             </DockPanel>
                             <DockPanel Grid.Column="2">
                                 <materialDesign:PackIcon Kind="CalendarCheckOutline" Width="22" Height="22" Margin="0,0,10,0"
-                                                         VerticalAlignment="Center" Foreground="{StaticResource Suave}"/>
+                                                         VerticalAlignment="Center" Foreground="{DynamicResource Suave}"/>
                                 <StackPanel>
                                     <TextBlock Text="Emissão do espelho" Style="{StaticResource Rotulo}"/>
                                     <TextBlock x:Name="LblEmissao" Text="—"/>
@@ -285,7 +292,7 @@
                             </DockPanel>
                             <DockPanel Grid.Column="3">
                                 <materialDesign:PackIcon Kind="FilePdfBox" Width="22" Height="22" Margin="0,0,10,0"
-                                                         VerticalAlignment="Center" Foreground="{StaticResource Suave}"/>
+                                                         VerticalAlignment="Center" Foreground="{DynamicResource Suave}"/>
                                 <StackPanel>
                                     <TextBlock Text="Arquivo" Style="{StaticResource Rotulo}"/>
                                     <TextBlock x:Name="LblArquivo" Text="—" TextTrimming="CharacterEllipsis"/>
@@ -299,13 +306,13 @@
                         <materialDesign:Card Style="{StaticResource CartaoResumo}">
                             <StackPanel>
                                 <TextBlock Text="Horas extras" Style="{StaticResource Rotulo}"/>
-                                <TextBlock x:Name="LblExtras" Text="00:00" Style="{StaticResource Valor}" Foreground="{StaticResource Positivo}"/>
+                                <TextBlock x:Name="LblExtras" Text="00:00" Style="{StaticResource Valor}" Foreground="{DynamicResource Positivo}"/>
                             </StackPanel>
                         </materialDesign:Card>
                         <materialDesign:Card Style="{StaticResource CartaoResumo}">
                             <StackPanel>
                                 <TextBlock Text="Horas faltantes" Style="{StaticResource Rotulo}"/>
-                                <TextBlock x:Name="LblFaltantes" Text="00:00" Style="{StaticResource Valor}" Foreground="{StaticResource Negativo}"/>
+                                <TextBlock x:Name="LblFaltantes" Text="00:00" Style="{StaticResource Valor}" Foreground="{DynamicResource Negativo}"/>
                             </StackPanel>
                         </materialDesign:Card>
                         <materialDesign:Card Style="{StaticResource CartaoResumo}">
@@ -320,13 +327,13 @@
                                 <TextBlock x:Name="LblSaldoAnterior" Text="00:00" Style="{StaticResource Valor}"/>
                             </StackPanel>
                         </materialDesign:Card>
-                        <materialDesign:Card Style="{StaticResource CartaoResumo}" Background="#E8F0FE">
+                        <materialDesign:Card Style="{StaticResource CartaoResumo}" Background="{DynamicResource CartaoSaldoFinal}">
                             <StackPanel>
                                 <TextBlock Text="Saldo final" Style="{StaticResource Rotulo}"/>
                                 <TextBlock x:Name="LblSaldoFinal" Text="00:00" Style="{StaticResource Valor}" FontWeight="Bold"/>
                             </StackPanel>
                         </materialDesign:Card>
-                        <materialDesign:Card Style="{StaticResource CartaoResumo}" Background="#E6F4EA"
+                        <materialDesign:Card Style="{StaticResource CartaoResumo}" Background="{DynamicResource CartaoSaida}"
                                              ToolTip="Hora de bater a saída hoje para zerar o saldo final. Aparece quando você está no último período de um dia em aberto.">
                             <StackPanel>
                                 <TextBlock Text="Sair às (zera saldo)" Style="{StaticResource Rotulo}"/>
@@ -337,12 +344,12 @@
 
                     <!-- Aviso de dias com problema -->
                     <TextBlock x:Name="LblAlerta" DockPanel.Dock="Bottom" Margin="4,10,0,0"
-                               Foreground="#9A6700" Visibility="Collapsed" TextWrapping="Wrap"/>
+                               Foreground="{DynamicResource Alerta}" Visibility="Collapsed" TextWrapping="Wrap"/>
 
                     <!-- Dica de edição manual -->
                     <DockPanel DockPanel.Dock="Top" Margin="4,0,0,8">
                         <materialDesign:PackIcon Kind="PencilOutline" Margin="0,0,6,0" VerticalAlignment="Center"
-                                                 Foreground="{StaticResource Suave}"/>
+                                                 Foreground="{DynamicResource Suave}"/>
                         <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" VerticalAlignment="Center"
                                    Text="Batida errada ou faltando no sistema? Selecione o dia e pressione F2 (ou clique duas vezes na coluna Batidas) e digite os horários, ex.: 08:00 12:00 13:00 17:00. Deixe em branco para voltar ao PDF."/>
                     </DockPanel>
@@ -360,30 +367,30 @@
                                     <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Situacao}" Value="Falta">
-                                                <Setter Property="Background" Value="#FDECEC"/>
+                                                <Setter Property="Background" Value="{DynamicResource LinhaFalta}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Situacao}" Value="Incompleto">
-                                                <Setter Property="Background" Value="#FFF4D6"/>
+                                                <Setter Property="Background" Value="{DynamicResource LinhaIncompleto}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Situacao}" Value="EmAndamento">
-                                                <Setter Property="Background" Value="#E8F0FE"/>
+                                                <Setter Property="Background" Value="{DynamicResource LinhaEmAndamento}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Situacao}" Value="Feriado">
-                                                <Setter Property="Background" Value="#F3F4F6"/>
+                                                <Setter Property="Background" Value="{DynamicResource LinhaFolga}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Situacao}" Value="FimDeSemana">
-                                                <Setter Property="Background" Value="#F3F4F6"/>
+                                                <Setter Property="Background" Value="{DynamicResource LinhaFolga}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Situacao}" Value="Futuro">
-                                                <Setter Property="Foreground" Value="#A0A4AB"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource TextoApagado}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Situacao}" Value="AntesAdmissao">
-                                                <Setter Property="Foreground" Value="#A0A4AB"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource TextoApagado}"/>
                                             </DataTrigger>
                                             <!-- Ajuste manual: destaca a linha corrigida à mão (vem por último
                                                  para ter prioridade sobre as cores de situação). -->
                                             <DataTrigger Binding="{Binding Ajustado}" Value="True">
-                                                <Setter Property="Background" Value="#E3F2FD"/>
+                                                <Setter Property="Background" Value="{DynamicResource LinhaAjustada}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
