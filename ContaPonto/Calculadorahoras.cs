@@ -88,6 +88,25 @@ namespace ContaPonto.Services
         }
 
         /// <summary>
+        /// Hora de voltar do almoço hoje: a saída para o almoço (2ª batida) mais a duração
+        /// do intervalo na jornada do dia. Ex.: saiu 12:10 com jornada 08:00 12:00 13:24
+        /// 17:48 (1h24 de almoço) → 13:34. Continua valendo depois da volta, para conferir.
+        /// Retorna null se hoje ainda não há saída ou se a jornada não prevê almoço.
+        /// </summary>
+        public static TimeOnly? SugerirVoltaAlmoco(EspelhoPonto espelho, DateOnly hoje)
+        {
+            var dia = espelho.Dias.FirstOrDefault(d => d.Data == hoje);
+            if (dia is null || dia.BatidasEfetivas.Count < 2) return null;
+
+            // Em folga o NatCorp imprime a jornada incompleta (ex.: "17:48 12:00 13:24"),
+            // que não serve para saber o intervalo.
+            var jornada = dia.JornadaPrevista;
+            if (jornada.Count < 4 || jornada.Count % 2 != 0) return null;
+
+            return dia.BatidasEfetivas[1].AddMinutes(DuracaoIntervalo(jornada, 0));
+        }
+
+        /// <summary>
         /// Hora em que o funcionário deve (ou deveria) bater a saída para fechar o DIA
         /// zerado, ou seja, trabalhar exatamente a jornada prevista daquele dia.
         /// Não considera banco de horas nem saldo acumulado (para isso, veja
@@ -270,6 +289,15 @@ namespace ContaPonto.Services
                 dia.MinutosTrabalhados = 0;
                 dia.SaldoMinutos = -dia.MinutosPrevistos;
                 dia.Observacao = "Sem batidas em dia útil";
+                return;
+            }
+
+            // Saiu para o almoço e ainda não voltou: o dia não acabou. Sem isto, o resto da
+            // jornada contaria como hora faltante até a próxima batida.
+            if (!folga && dia.Data == referencia && batidas.Count < dia.JornadaPrevista.Count)
+            {
+                dia.Situacao = SituacaoDia.EmAndamento;
+                dia.Observacao = "Dia da emissão do espelho, em intervalo";
                 return;
             }
 

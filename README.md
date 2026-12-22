@@ -23,6 +23,9 @@ a hora de saída para zerar o dia ou o saldo.
   - Passe o mouse na coluna *Previsto* para ver a hora de sair e fechar **o dia** zerado.
     A conta já inclui o almoço previsto que ainda falta e mostra a faixa da tolerância.
   - O card *Sair às* mostra a hora de sair hoje para zerar **o saldo final** do período.
+- **Diz a hora de voltar do almoço.** O card *Voltar do almoço às* soma à saída para o
+  almoço (2ª batida de hoje) o intervalo da jornada do dia. Exemplo: saída às 12:10 com
+  1h24 de almoço dá volta às **13:34**.
 - **Permite corrigir batidas.** Se o sistema web estiver desatualizado, selecione o dia e
   pressione F2 (ou clique duas vezes na coluna *Batidas*) e digite os horários (ex.:
   `08:00 12:00 13:00 17:00`). Deixe em branco para voltar ao que veio do PDF. Dias
@@ -72,7 +75,7 @@ O *Importar PDF local* nunca sobrescreve, porque o arquivo pode ser um espelho a
 | Dia útil com batidas pares | saldo = trabalhado − previsto. Se \|saldo\| ≤ tolerância, vira 0 |
 | Dia útil sem batidas | falta: o saldo é −previsto |
 | Número ímpar de batidas | *Batidas incompletas*: fica fora do saldo (verifique com o RH) |
-| Dia da emissão do espelho | *Em andamento*: ainda não entra no saldo |
+| Dia da emissão do espelho | *Em andamento* enquanto faltarem batidas da jornada (inclusive no almoço): ainda não entra no saldo |
 | Feriado (marcado no PDF) | folga: previsto 0. Se trabalhou, tudo conta como extra |
 | Sábado e domingo | folga, se a opção *Fim de semana é folga* estiver ligada |
 | Antes da admissão / depois da emissão | ignorado |

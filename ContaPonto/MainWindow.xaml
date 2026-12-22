@@ -326,16 +326,18 @@
                                 <TextBlock x:Name="LblSaldoPeriodo" Text="00:00" Style="{StaticResource Valor}"/>
                             </StackPanel>
                         </materialDesign:Card>
-                        <materialDesign:Card Style="{StaticResource CartaoResumo}">
-                            <StackPanel>
-                                <TextBlock Text="Saldo BH anterior (PDF)" Style="{StaticResource Rotulo}"/>
-                                <TextBlock x:Name="LblSaldoAnterior" Text="00:00" Style="{StaticResource Valor}"/>
-                            </StackPanel>
-                        </materialDesign:Card>
-                        <materialDesign:Card Style="{StaticResource CartaoResumo}" Background="{DynamicResource CartaoSaldoFinal}">
+                        <materialDesign:Card Style="{StaticResource CartaoResumo}" Background="{DynamicResource CartaoSaldoFinal}"
+                                             ToolTip="Saldo do período somado ao saldo de banco de horas anterior, que vem no PDF.">
                             <StackPanel>
                                 <TextBlock Text="Saldo final" Style="{StaticResource Rotulo}"/>
                                 <TextBlock x:Name="LblSaldoFinal" Text="00:00" Style="{StaticResource Valor}" FontWeight="Bold"/>
+                            </StackPanel>
+                        </materialDesign:Card>
+                        <materialDesign:Card Style="{StaticResource CartaoResumo}"
+                                             ToolTip="Hora de bater a volta do almoço hoje: a saída para o almoço mais o intervalo previsto na jornada do dia. Aparece depois que você bate a saída.">
+                            <StackPanel>
+                                <TextBlock Text="Voltar do almoço às" Style="{StaticResource Rotulo}"/>
+                                <TextBlock x:Name="LblVoltaAlmoco" Text="—" Style="{StaticResource Valor}"/>
                             </StackPanel>
                         </materialDesign:Card>
                         <materialDesign:Card Style="{StaticResource CartaoResumo}" Background="{DynamicResource CartaoSaida}"

@@ -855,11 +855,10 @@ namespace ContaPonto
                 LblAlerta.Visibility = Visibility.Collapsed;
                 LblExtras.Text = LblFaltantes.Text = "00:00";
                 DefinirSaldo(LblSaldoPeriodo, 0);
-                DefinirSaldo(LblSaldoAnterior, 0);
                 DefinirSaldo(LblSaldoFinal, 0);
 
                 PainelVazio.Visibility = Visibility.Visible;
-                LblSugestaoSaida.Text = "—";
+                LblVoltaAlmoco.Text = LblSugestaoSaida.Text = "—";
                 Avisos.MessageQueue?.Enqueue("Dados importados apagados.");
             }
             catch (Exception ex)
@@ -896,8 +895,11 @@ namespace ContaPonto
             LblExtras.Text = Horas.FormatarSaldo(resumo.MinutosExtras);
             LblFaltantes.Text = Horas.FormatarSaldo(-resumo.MinutosFaltantes);
             DefinirSaldo(LblSaldoPeriodo, resumo.SaldoPeriodo);
-            DefinirSaldo(LblSaldoAnterior, anterior);
             DefinirSaldo(LblSaldoFinal, final);
+
+            // Hora de voltar do almoço: saída para o almoço + intervalo da jornada de hoje.
+            var volta = CalculadoraHoras.SugerirVoltaAlmoco(_espelho, DateOnly.FromDateTime(DateTime.Today));
+            LblVoltaAlmoco.Text = volta?.ToString("HH:mm") ?? "—";
 
             // Hora de sair hoje para que o saldo final fique zerado (abate o acumulado).
             var saida = CalculadoraHoras.SugerirHoraSaida(_espelho, final);
